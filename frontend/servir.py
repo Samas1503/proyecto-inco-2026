@@ -18,7 +18,8 @@ config.js (por defecto apunta al deploy en Vercel). Ctrl+C lo detiene.
 En modo binario los estáticos viajan dentro del ejecutable (sys._MEIPASS) y
 config.js se copia junto al binario en el primer arranque para que siga
 siendo editable por el usuario; si esa carpeta no es escribible se usa
-~/.config/sbc-inventarios/config.js.
+~/.config/sbc-inventarios/config.js (Linux/macOS) o
+%APPDATA%\\sbc-inventarios\\config.js (Windows).
 """
 
 import argparse
@@ -94,32 +95,55 @@ def armar_pdeathsig(ppid_inicial):
         pass
 
 
+def directorio_config_usuario():
+    """Carpeta de configuración por-usuario según la plataforma.
+
+    Linux/macOS: ~/.config/sbc-inventarios (convención XDG).
+    Windows: %APPDATA%\\sbc-inventarios (Roaming); si APPDATA no está
+    definida cae al perfil del usuario.
+    """
+    if sys.platform.startswith("win"):
+        base = os.environ.get("APPDATA") or os.path.expanduser("~")
+        return os.path.join(base, "sbc-inventarios")
+    return os.path.join(os.path.expanduser("~"), ".config", "sbc-inventarios")
+
+
 def preparar_config_editable():
     """Solo modo binario: materializa un config.js editable y devuelve su ruta.
 
     El config.js va empaquetado dentro del ejecutable y ahí no se puede
     editar, así que en el primer arranque se copia junto al binario (o a
-    ~/.config/sbc-inventarios/ si esa carpeta no es escribible). Si ya existe
-    una copia se respeta: es la del usuario. Devuelve None si nada funcionó
-    (en ese caso se sirve la copia interna del bundle).
+    la carpeta de config por-usuario si esa carpeta no es escribible —
+    p. ej. un .exe instalado en Program Files o un .deb en /opt). Si ya
+    existe una copia se respeta: es la del usuario.
+
+    Caso borde: si junto al binario existe un config.js pero es de solo
+    lectura para este usuario (p. ej. creado por root en /opt), se clona
+    como semilla en la carpeta por-usuario para que pueda editarlo.
+    Devuelve None si nada funcionó (en ese caso se sirve la copia interna
+    del bundle) o la ruta de solo lectura como último recurso.
     """
     plantilla = os.path.join(directorio_estaticos(), NOMBRE_CONFIG)
     destinos = [
         os.path.join(directorio_programa(), NOMBRE_CONFIG),
-        os.path.join(
-            os.path.expanduser("~"), ".config", "sbc-inventarios", NOMBRE_CONFIG
-        ),
+        os.path.join(directorio_config_usuario(), NOMBRE_CONFIG),
     ]
+    solo_lectura = None
     for destino in destinos:
         if os.path.exists(destino):
-            return destino
+            if os.access(destino, os.W_OK):
+                return destino
+            solo_lectura = destino  # existe pero no editable: sirve de semilla
+            continue
         try:
             os.makedirs(os.path.dirname(destino), exist_ok=True)
-            shutil.copyfile(plantilla, destino)
+            # Si hay una config de sistema (solo lectura), clonarla — así el
+            # usuario hereda la personalización en vez de la plantilla.
+            shutil.copyfile(solo_lectura or plantilla, destino)
             return destino
         except OSError:
             continue
-    return None
+    return solo_lectura
 
 
 def parsear_args(argv=None):

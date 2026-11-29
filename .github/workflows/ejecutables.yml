@@ -1,0 +1,231 @@
+# Build de los ejecutables/instaladores del programa local del SBC.
+#
+# Dispara en:
+#   - push de un tag `v*`        → compila todo y publica/actualiza el Release
+#   - workflow_dispatch manual   → compila todo; si se pasa `tag_release`
+#                                  también adjunta los assets a ese Release
+#                                  (sirve para completar el zip de Windows en
+#                                  un release ya creado, p. ej. v1.1.0).
+#
+# Por qué existe este workflow: PyInstaller NO cross-compila, así que el
+# binario de Windows solo puede generarse en un runner Windows de verdad
+# (windows-latest) y el de Linux en ubuntu-latest. El .deb se construye en
+# el job Linux con el mismo script que se usa localmente
+# (frontend/packaging/debian/construir-deb.sh).
+
+name: Ejecutables
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag_release:
+        description: >-
+          Tag del Release al que adjuntar los assets (ej. v1.1.0).
+          Vacío = solo genera artefactos, sin tocar Releases.
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ejecutables-${{ inputs.tag_release || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux (tarball + .deb)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build de la web y copia al frontend local
+        run: |
+          cd web
+          npm ci
+          npm run build
+          cd ..
+          rm -rf frontend/assets
+          cp -r web/dist/* frontend/
+          # el config.js de dist/ es el de la edición web; restaurar el de
+          # la edición local (URL producción + __SBC_EDICION__="local")
+          git checkout -- frontend/config.js
+
+      - name: Compilar binario + tarball
+        run: ./frontend/compilar-ejecutable.sh
+
+      - name: Versión del paquete (del tag, o placeholder en manual)
+        env:
+          TAG_INPUT: ${{ inputs.tag_release }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            V="${GITHUB_REF_NAME#v}"
+          else
+            V="${TAG_INPUT:-0.0.0-ci}"
+            V="${V#v}"
+          fi
+          echo "PKG_VERSION=$V" >> "$GITHUB_ENV"
+          echo "Versión de paquete: $V"
+
+      - name: Construir .deb
+        run: ./frontend/packaging/debian/construir-deb.sh "$PKG_VERSION"
+
+      - name: Subir artefactos
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            frontend/binario/sbc-inventarios-linux-*.tar.gz
+            frontend/binario/sbc-inventarios_*.deb
+          if-no-files-found: error
+
+  arch:
+    name: Arch (.pkg.tar.zst)
+    needs: linux
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Descargar tarball del job linux
+        uses: actions/download-artifact@v4
+        with:
+          name: linux
+          path: artifacts
+
+      - name: Versión del paquete (del tag, o placeholder en manual)
+        env:
+          TAG_INPUT: ${{ inputs.tag_release }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            V="${GITHUB_REF_NAME#v}"
+          else
+            V="${TAG_INPUT:-0.0.0-ci}"
+            V="${V#v}"
+          fi
+          echo "PKG_VERSION=$V" >> "$GITHUB_ENV"
+          echo "Versión de paquete: $V"
+
+      - name: Construir paquete Arch en contenedor archlinux
+        # makepkg solo corre en Arch (necesita pacman): se usa la imagen
+        # oficial en Docker. El tarball del job linux se pre-siembra con el
+        # nombre que espera source= del PKGBUILD, así makepkg lo usa local
+        # (no descarga del release) y updpkgsums fija el sha256 real.
+        run: |
+          mkdir -p "$RUNNER_TEMP/archbuild"
+          cp frontend/packaging/arch/PKGBUILD \
+             frontend/packaging/arch/sbc-inventarios.launcher \
+             frontend/packaging/arch/sbc-inventarios.desktop \
+             frontend/packaging/arch/sbc-inventarios.svg \
+             "$RUNNER_TEMP/archbuild/"
+          cp artifacts/sbc-inventarios-linux-*.tar.gz \
+             "$RUNNER_TEMP/archbuild/sbc-inventarios-${PKG_VERSION}-linux-x86_64.tar.gz"
+          docker run --rm -v "$RUNNER_TEMP/archbuild:/build" -w /build \
+            archlinux:latest bash -c "
+              set -e
+              pacman -Sy --noconfirm --needed base-devel pacman-contrib
+              useradd -m builder 2>/dev/null || true
+              chown -R builder:builder /build
+              su builder -c 'cd /build && \
+                sed -i \"s/^pkgver=.*/pkgver=${PKG_VERSION}/\" PKGBUILD && \
+                updpkgsums && \
+                makepkg -s --noconfirm'
+            "
+          mkdir -p frontend/binario
+          cp "$RUNNER_TEMP/archbuild"/sbc-inventarios-*-x86_64.pkg.tar.zst \
+             frontend/binario/
+
+      - name: Subir artefactos
+        uses: actions/upload-artifact@v4
+        with:
+          name: arch
+          path: frontend/binario/sbc-inventarios-*-x86_64.pkg.tar.zst
+          if-no-files-found: error
+
+  windows:
+    name: Windows (zip)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build de la web y copia al frontend local
+        shell: pwsh
+        run: |
+          cd web
+          npm ci
+          npm run build
+          cd ..
+          Remove-Item -Recurse -Force frontend\assets -ErrorAction SilentlyContinue
+          Copy-Item -Recurse web\dist\* frontend\
+          git checkout -- frontend/config.js
+
+      - name: Compilar sbc-inventarios.exe + zip
+        shell: pwsh
+        run: pwsh -ExecutionPolicy Bypass -File .\frontend\compilar-ejecutable.ps1
+
+      - name: Subir artefactos
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: frontend/binario/sbc-inventarios-windows-*.zip
+          if-no-files-found: error
+
+  release:
+    name: Publicar Release
+    needs: [linux, arch, windows]
+    # En push de tag siempre; en manual solo si se indicó tag_release.
+    if: >-
+      github.event_name == 'push'
+      || (github.event_name == 'workflow_dispatch' && inputs.tag_release != '')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar artefactos
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publicar/actualizar Release con todos los assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag_release || github.ref_name }}
+          name: SBC Inventarios — programa local ${{ inputs.tag_release || github.ref_name }}
+          body: |
+            ## Programa local del dashboard SBC (instaladores)
+
+            `sbc-inventarios` es la versión de escritorio del dashboard web del
+            SBC: un binario autocontenido (PyInstaller) que corre **sin Python
+            ni instalación de dependencias**. Solo necesita conexión a internet
+            (la app consulta el backend configurado en `config.js`; por defecto
+            el deploy de producción en Vercel).
+
+            | Archivo | Plataforma | Instalación |
+            |---|---|---|
+            | `sbc-inventarios-linux-x86_64.tar.gz` | Linux genérico | `tar xzf` y ejecutar `./sbc-inventarios` |
+            | `sbc-inventarios_*_amd64.deb` | Debian/Ubuntu y derivadas | `sudo dpkg -i` (instala en `/opt` + menú) |
+            | `sbc-inventarios-*-x86_64.pkg.tar.zst` | Arch Linux y derivadas | `sudo pacman -U` |
+            | `sbc-inventarios-windows-x86_64.zip` | Windows 10/11 x86_64 | descomprimir y doble clic en el `.exe` |
+
+            Todos los assets se compilaron en GitHub Actions desde este tag
+            (ver workflow `ejecutables.yml`). El `PKGBUILD` fuente está en
+            `frontend/packaging/arch/` del repo por si preferís `makepkg -si`.
+          files: dist/*
+          fail_on_unmatched_files: true

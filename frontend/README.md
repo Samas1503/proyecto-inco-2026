@@ -60,6 +60,19 @@ El script es idempotente, se autolocaliza e instala PyInstaller en el venv
 si falta. El tarball incluye el binario, un `config.js` de ejemplo y un
 LEEME de uso: es lo que se adjunta como asset en los GitHub Releases.
 
+Para Windows existe el equivalente `compilar-ejecutable.ps1` (PowerShell;
+PyInstaller no cross-compila, así que el `.exe` solo sale de un Windows
+real — normalmente el CI, ver `packaging/README.md`).
+
+### Instaladores (.deb, Arch, Windows)
+
+En [`packaging/`](packaging/README.md) está todo lo relativo a
+instaladores nativos: el script `packaging/debian/construir-deb.sh`
+genera el `.deb` (instala en `/opt` + lanzador `sbc-inventarios` +
+entrada de menú), `packaging/arch/PKGBUILD` permite `makepkg -si` en
+Arch, y `.github/workflows/ejecutables.yml` produce los 4 assets
+(tarball, .deb, .pkg.tar.zst, zip de Windows) al pushear un tag `v*`.
+
 Los estáticos de la web viajan **dentro** del ejecutable. La única
 excepción es `config.js`: en el primer arranque el binario lo copia junto
 a sí mismo (o a `~/.config/sbc-inventarios/` si esa carpeta no es
