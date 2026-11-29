@@ -1056,6 +1056,9 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
     #0a0d14;
   overflow: auto;
   max-height: 420px;
+  /* el grafo es un scroller anidado dentro del chat: que no le robe
+     el gesto a la página al llegar al borde */
+  overscroll-behavior: contain;
 }
 
 .grafo-tabs { display: flex; gap: 6px; margin-top: 10px; }
@@ -1430,7 +1433,8 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
   .pregunta-chip { min-height: 44px; padding: 10px 14px; max-width: 100%; }
   .sugerencia { min-height: 44px; padding: 10px 14px; max-width: 100%; }
   .grafo-toggle { min-height: 44px; }
-  .grafo-wrap { max-height: 340px; }
+  /* en mobile el grafo fluye vertical (más alto que ancho): más aire */
+  .grafo-wrap { max-height: min(480px, 58dvh); }
 
   /* --- targets táctiles >= 44px en controles principales --- */
   .nav-item { min-height: 44px; padding: 10px 12px; }
