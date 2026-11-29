@@ -4,11 +4,13 @@ import {
   History,
   MessageSquare,
   PanelLeftClose,
+  Presentation,
   Wrench,
 } from "lucide-react";
 import type { Salud } from "../types";
+import { ES_EDICION_LOCAL } from "../edicion";
 
-export type Vista = "chat" | "sesiones" | "knowledge" | "analytics" | "tools";
+export type Vista = "chat" | "sesiones" | "knowledge" | "analytics" | "tools" | "presentacion";
 
 const NAV_PRINCIPAL: { id: Vista; label: string; Icon: typeof MessageSquare }[] = [
   { id: "chat", label: "Chat", Icon: MessageSquare },
@@ -19,6 +21,11 @@ const NAV_PRINCIPAL: { id: Vista; label: string; Icon: typeof MessageSquare }[] 
 const NAV_SECUNDARIO: { id: Vista; label: string; Icon: typeof MessageSquare }[] = [
   { id: "analytics", label: "Analytics", Icon: BarChart3 },
   { id: "tools", label: "Tools", Icon: Wrench },
+  // El slide de presentación solo existe en la edición web:
+  // la copia local (window.__SBC_EDICION__ === "local") no lo lista.
+  ...(ES_EDICION_LOCAL
+    ? []
+    : [{ id: "presentacion" as Vista, label: "Presentación", Icon: Presentation }]),
 ];
 
 interface Props {

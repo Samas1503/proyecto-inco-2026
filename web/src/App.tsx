@@ -8,10 +8,17 @@ import SessionsView from "./components/SessionsView";
 import KnowledgeView from "./components/KnowledgeView";
 import AnalyticsView from "./components/AnalyticsView";
 import ToolsView from "./components/ToolsView";
+import PresentacionView from "./components/PresentacionView";
+import { ES_EDICION_LOCAL } from "./edicion";
 
 const POLL_MS = 30_000;
 
-const VISTAS: Vista[] = ["chat", "sesiones", "knowledge", "analytics", "tools"];
+const VISTAS_BASE: Vista[] = ["chat", "sesiones", "knowledge", "analytics", "tools"];
+// "presentacion" solo existe en la edición web: en la copia local ni se
+// registra — el deep-link ?v=presentacion cae a la vista por defecto.
+const VISTAS: Vista[] = ES_EDICION_LOCAL
+  ? VISTAS_BASE
+  : [...VISTAS_BASE, "presentacion"];
 
 // Persistencia del colapso de sidebar/panel entre recargas.
 const LS_SIDEBAR = "sbc.sidebar.oculta";
@@ -86,7 +93,11 @@ export default function App() {
     if (consultaId) setUltimaConsultaId(consultaId);
   }, []);
 
+  // Última vista del shell antes de entrar al slide: "Salir"/Esc vuelve ahí.
+  const vistaPrevia = useRef<Vista>(inicial.vista !== "presentacion" ? inicial.vista : "chat");
+
   const cambiar = (v: Vista) => {
+    if (v !== "presentacion") vistaPrevia.current = v;
     setVista(v);
     setMenuAbierto(false);
   };
@@ -94,6 +105,16 @@ export default function App() {
   const fabSidebarVisible = sidebarOculta;
   const fabPanelVisible = panelOculto || vista !== "chat";
   const fabPanelDeshabilitado = vista !== "chat";
+
+  // Slide de presentación: full-bleed, sin sidebar ni panel derecho.
+  // Al salir (botón, Esc o nav) el shell vuelve a la vista previa.
+  if (vista === "presentacion" && !ES_EDICION_LOCAL) {
+    return (
+      <div className="app modo-presentacion">
+        <PresentacionView onSalir={() => cambiar(vistaPrevia.current)} onIrA={cambiar} />
+      </div>
+    );
+  }
 
   return (
     <div

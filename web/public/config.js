@@ -4,3 +4,7 @@
 window.__SBC_API_URL__ = ["localhost", "127.0.0.1"].includes(location.hostname)
   ? "http://localhost:8000"
   : "https://sbc-backend-phi.vercel.app";
+
+// Nota: acá NO se define window.__SBC_EDICION__ — queda undefined a propósito.
+// La copia local (frontend/config.js) la setea en "local" y eso excluye
+// features solo-web como la vista "Presentacion".
