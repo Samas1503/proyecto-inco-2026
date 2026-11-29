@@ -62,7 +62,9 @@ input, textarea, select { font-family: inherit; }
    Layout raíz: sidebar + main
    ========================================================================== */
 
-.app { display: flex; height: 100vh; overflow: hidden; }
+/* 100dvh corrige el alto real en mobile Safari/Chrome (la barra de URL
+   cuenta dentro de 100vh y se comía el input/área inferior) */
+.app { display: flex; height: 100vh; height: 100dvh; overflow: hidden; }
 
 .main {
   flex: 1;
@@ -189,7 +191,12 @@ input, textarea, select { font-family: inherit; }
   color: var(--text);
   cursor: pointer;
   place-items: center;
+  transition: opacity 0.18s ease;
 }
+
+/* cierre del drawer dentro de la propia sidebar (solo mobile; la media
+   query lo muestra). En desktop el cierre es .sidebar-close. */
+.drawer-close { display: none; }
 
 .sidebar-backdrop {
   display: none;
@@ -419,6 +426,10 @@ input, textarea, select { font-family: inherit; }
 .msg.usuario { align-self: flex-end; flex-direction: row-reverse; }
 .msg.agente { align-self: flex-start; }
 
+/* wrappers del contenido de cada mensaje (en mobile .msg-cuerpo se agranda) */
+.msg-cuerpo { max-width: 75%; min-width: 0; }
+.msg-cuerpo-agente { flex: 1; min-width: 0; }
+
 .msg-avatar {
   width: 34px;
   height: 34px;
@@ -446,6 +457,8 @@ input, textarea, select { font-family: inherit; }
   border-radius: var(--radius);
   font-size: 13.5px;
   min-width: 0;
+  /* frases largas o tokens sin espacios no deben desbordar en mobile */
+  overflow-wrap: break-word;
 }
 
 .msg.usuario .burbuja {
@@ -569,6 +582,7 @@ input, textarea, select { font-family: inherit; }
   border: 1px solid rgba(96, 165, 250, 0.25);
   border-radius: 6px;
   padding: 1px 7px;
+  overflow-wrap: anywhere;
 }
 
 .certeza {
@@ -593,6 +607,9 @@ input, textarea, select { font-family: inherit; }
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+  /* el texto puede bajar de línea dentro del chip en vez de desbordar */
+  white-space: normal;
+  text-align: left;
   transition: background 0.15s, transform 0.1s;
 }
 
@@ -778,7 +795,10 @@ input, textarea, select { font-family: inherit; }
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  overflow: hidden;
+  /* antes overflow:hidden: a 360-768px la tabla quedaba cortada sin poder
+     scrollear. Ahora el wrap scrollea en X y la tabla impone un piso razonable. */
+  overflow-x: auto;
+  overflow-y: hidden;
   box-shadow: var(--shadow);
 }
 
@@ -1002,6 +1022,7 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
   display: flex;
   gap: 10px;
   align-items: baseline;
+  flex-wrap: wrap;
   padding: 8px 0;
   border-bottom: 1px solid var(--border-soft);
   font-size: 12.5px;
@@ -1016,7 +1037,7 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
 }
 .metodo.get { color: var(--teal); }
 .metodo.post { color: var(--amber); }
-.endpoint .ruta { font-family: monospace; color: var(--blue); }
+.endpoint .ruta { font-family: monospace; color: var(--blue); overflow-wrap: anywhere; }
 .endpoint .desc { color: var(--muted); font-size: 11.5px; }
 
 /* ==========================================================================
@@ -1055,6 +1076,7 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
   color: var(--text);
   font-size: 13px;
   box-shadow: var(--shadow);
+  max-width: calc(100vw - 32px);
   animation: subir 0.25s ease;
 }
 .toast.error { border-color: var(--rose); }
@@ -1139,7 +1161,9 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
 .chip-sel:hover b, .chip-sel:hover .chip-sel-desc { color: var(--pink); }
 
 .selector-buscar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; color: var(--faint); }
-.selector-buscar input { flex: 1; background: transparent; border: none; outline: none; color: var(--text); font-size: 12px; }
+/* min-width:0 — el input imponía su tamaño intrínseco (~200px) y ensanchaba
+   el min-content del constructor en pantallas angostas */
+.selector-buscar input { flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: var(--text); font-size: 12px; }
 .selector-buscar input::placeholder { color: var(--faint); }
 .selector-lista { max-height: 168px; overflow-y: auto; border-top: 1px solid var(--border-soft); }
 .sel-item {
@@ -1173,7 +1197,10 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
 .sel-ent .sel-check { color: var(--amber); }
 .sel-item.on .sel-check { border-color: currentColor; background: rgba(45, 212, 191, 0.15); }
 .sel-ent .sel-item.on .sel-check { background: rgba(251, 191, 36, 0.15); }
-.sel-desc { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* width:0 — el nowrap hace que el min-content de la descripción sea el texto
+   completo y, por propagación, agrandaba el mínimo de .selector-lista y del
+   track del constructor-grid hasta ~420px (desborde real a 360-390px). */
+.sel-desc { flex: 1; min-width: 0; width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sel-cat { font-size: 10px; flex-shrink: 0; }
 .selector-vacio { padding: 12px; color: var(--faint); font-size: 12px; }
 
@@ -1278,7 +1305,7 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
 }
 .regla-custom-nombre { font-size: 12.5px; font-weight: 600; }
 .regla-custom-acciones { display: flex; justify-content: flex-end; align-items: center; min-height: 26px; }
-.confirm-inline { display: inline-flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--muted); }
+.confirm-inline { display: inline-flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--muted); flex-wrap: wrap; justify-content: flex-end; }
 
 /* flash al saltar a una regla desde el análisis */
 .regla-card.flash { animation: flash-regla 2.4s ease; }
@@ -1297,14 +1324,26 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
    Responsive
    ========================================================================== */
 
+/* Todas las grillas con piso en px usan min(): sin esto, por debajo de
+   ~340-360px el track mínimo superaba el ancho útil y desbordaba en X. */
+.reglas-grid { grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); }
+.props-grid { grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
+.stats-grid { grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); }
+.charts-grid { grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); }
+.tools-grid { grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); }
+.impacto-grid { grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr)); }
+
 @media (max-width: 1240px) {
   :root { --panel-w: 290px; }
 }
 
 @media (max-width: 1100px) {
-  .constructor-grid { grid-template-columns: 1fr; }
+  /* minmax(0,1fr): con "1fr" a secas (=minmax(auto,1fr)) el track tomaba el
+     min-content del selector de proposiciones (~420px) y desbordaba. */
+  .constructor-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* --- tablet chica / landscape: chat apilado, panel reubicado abajo ------- */
 @media (max-width: 1024px) {
   .chat-layout { flex-direction: column; overflow-y: auto; }
   .chat-col { border-right: none; min-height: 60vh; flex: initial; }
@@ -1321,7 +1360,7 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
     width: auto;
     margin-right: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
     align-items: start;
     border-top: 1px solid var(--border-soft);
   }
@@ -1330,24 +1369,99 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
   .panel-toolbar { grid-column: 1 / -1; }
 }
 
+/* --- mobile: drawer overlay + targets táctiles + tipografía anti-zoom ---- */
 @media (max-width: 768px) {
-  .menu-toggle { display: grid; }
+  .menu-toggle {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    left: calc(10px + env(safe-area-inset-left, 0px));
+  }
+  /* con el drawer abierto la hamburguesa cede el paso al X del drawer */
+  .app.menu-abierto .menu-toggle { opacity: 0; pointer-events: none; }
+
   .sidebar {
     position: fixed;
     inset: 0 auto 0 0;
+    width: min(280px, 84vw);
     transform: translateX(-100%);
-    transition: transform 0.22s ease;
+    transition: transform 0.24s cubic-bezier(0.32, 0.72, 0.35, 1);
     box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
   }
   .sidebar.abierta { transform: none; }
-  .sidebar-backdrop.abierta { display: block; }
-  /* en mobile el menú lo maneja la hamburguesa + backdrop: se ocultan
-     el botón de colapso interno y el fab de reapertura de desktop */
-  .sidebar-close,
+
+  /* backdrop con fade (antes display:none -> block: aparecía de golpe) */
+  .sidebar-backdrop {
+    display: block;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.22s ease, visibility 0.22s;
+  }
+  .sidebar-backdrop.abierta { opacity: 1; visibility: visible; pointer-events: auto; }
+
+  /* en mobile el menú lo maneja hamburguesa + backdrop + X del drawer:
+     se ocultan el colapso interno y el fab de reapertura de desktop */
+  .sidebar-close { display: none; }
+  .drawer-close { display: grid; margin-left: auto; }
   .fab-izq { display: none; }
-  .chat-header { padding-left: 60px; }
-  .vista { padding: 20px 16px 34px; }
+  /* el fab del panel deshabilitado (vistas sin panel) solo ensuciaba:
+     quedaba encima de "Nueva regla"/"Actualizar" en el título de cada vista */
+  .fab-toggle:disabled { display: none; }
+  .fab-toggle { width: 44px; height: 44px; }
+
+  /* el título de las vistas arranca debajo de la hamburguesa fija */
+  .vista { padding: 66px 16px 34px; }
+  .vista > .fila:first-child { flex-wrap: wrap; row-gap: 8px; }
+
+  /* --- chat --- */
+  .chat-header { padding: 12px 16px 12px 66px; }
+  .mensajes { padding: 16px 14px 10px; gap: 16px; }
   .msg.agente { width: 100%; }
+  .msg-cuerpo { max-width: 88%; }
+  .chat-input { padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px)); }
+  /* inputs a 16px: iOS no hace auto-zoom al enfocar */
+  .input-caja input { font-size: 16px; }
+  .boton-send { width: 42px; height: 42px; }
+  .pregunta-chip { min-height: 44px; padding: 10px 14px; max-width: 100%; }
+  .sugerencia { min-height: 44px; padding: 10px 14px; max-width: 100%; }
+  .grafo-toggle { min-height: 44px; }
+  .grafo-wrap { max-height: 340px; }
+
+  /* --- targets táctiles >= 44px en controles principales --- */
+  .nav-item { min-height: 44px; padding: 10px 12px; }
+  .filtro { display: inline-flex; align-items: center; padding: 10px 16px; }
+  .boton-sec { min-height: 44px; padding: 8px 13px; }
+  .boton-primario { padding: 12px 18px; }
+  .sel-item { min-height: 44px; padding: 9px 10px; }
+  .segmented button { padding: 12px 8px; }
+  .avanzado-toggle { padding: 10px 0; }
+  .chip-sel { padding: 7px 10px; }
+  .campo select, .campo input, .campo textarea { font-size: 16px; }
+  .selector-buscar input { font-size: 16px; }
+
+  /* --- tabla de sesiones: scroll horizontal dentro del card --- */
+  .tabla { min-width: 700px; }
+  /* la consulta en texto largo merece columna propia dentro del scroll */
+  .tabla th:nth-child(4), .tabla td:nth-child(4) { min-width: 150px; }
+
+  /* --- panel derecho reubicado abajo --- */
+  .panel-der { padding: 8px 12px 26px; }
+
+  /* toast a ancho completo, centrado */
+  .toast { left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); text-align: center; }
+}
+
+/* --- touch (cualquier ancho): hit-area invisible >=44px en controles
+       chicos que no conviene agrandar visualmente --- */
+@media (pointer: coarse) {
+  .icon-btn, .chip-sel, .chip-link, .avanzado-toggle { position: relative; }
+  .icon-btn::after, .chip-sel::after, .chip-link::after, .avanzado-toggle::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
 }
 
 @media (max-width: 480px) {
@@ -1358,7 +1472,9 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
 @media (prefers-reduced-motion: reduce) {
   .sidebar,
   .panel-der,
-  .fab-toggle { transition: none; }
+  .fab-toggle,
+  .menu-toggle,
+  .sidebar-backdrop { transition: none; }
 }
 
 /* ==========================================================================
@@ -1682,6 +1798,18 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
 
 @media (max-width: 900px) {
   .slide-nav { display: none; }
+}
+
+/* En pantallas angostas la escena deja de escalar hasta lo ilegible:
+   queda ancha y el .slide (overflow:hidden) la recorta simétrico —
+   la nube + rayo (el motor) queda protagonista, laptop/servidores
+   asoman por los bordes. Degradación simple e intencional. */
+@media (max-width: 640px) {
+  .slide-top { padding: 14px 16px; gap: 12px; }
+  .slide-escena { width: 620px; max-width: none; }
+  .slide-strip { gap: 8px; padding: 6px 14px 52px; }
+  .slide-tech { padding: 6px 12px; font-size: 12px; }
+  .slide-mouse { display: none; }
 }
 
 @media (max-height: 720px) {

@@ -69,6 +69,16 @@ export default function App() {
     };
   }, []);
 
+  // Esc cierra el drawer de la sidebar (solo existe abierto en mobile).
+  useEffect(() => {
+    if (!menuAbierto) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuAbierto(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuAbierto]);
+
   // Persistir el colapso de los paneles.
   useEffect(() => {
     try {
@@ -118,12 +128,15 @@ export default function App() {
 
   return (
     <div
-      className={`app ${sidebarOculta ? "sidebar-oculta" : ""} ${panelOculto ? "panel-oculto" : ""}`}
+      className={`app ${sidebarOculta ? "sidebar-oculta" : ""} ${panelOculto ? "panel-oculto" : ""} ${menuAbierto ? "menu-abierto" : ""}`}
     >
       <button
         className="menu-toggle"
         onClick={() => setMenuAbierto((v) => !v)}
-        aria-label="Abrir menú"
+        aria-label={menuAbierto ? "Cerrar menú" : "Abrir menú"}
+        /* abierto: queda invisible bajo el drawer; no debe recibir foco */
+        tabIndex={menuAbierto ? -1 : 0}
+        aria-hidden={menuAbierto}
       >
         <Menu size={18} />
       </button>
@@ -138,6 +151,7 @@ export default function App() {
         abierta={menuAbierto}
         oculta={sidebarOculta}
         onOcultar={() => setSidebarOculta(true)}
+        onCerrar={() => setMenuAbierto(false)}
       />
 
       <main className="main">

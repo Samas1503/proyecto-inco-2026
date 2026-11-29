@@ -6,6 +6,7 @@ import {
   PanelLeftClose,
   Presentation,
   Wrench,
+  X,
 } from "lucide-react";
 import type { Salud } from "../types";
 import { ES_EDICION_LOCAL } from "../edicion";
@@ -35,9 +36,10 @@ interface Props {
   abierta: boolean; // apertura como overlay en mobile
   oculta: boolean; // colapso total en desktop
   onOcultar: () => void;
+  onCerrar: () => void; // cierre del drawer mobile (X dentro de la sidebar)
 }
 
-export default function Sidebar({ vista, onCambiar, salud, abierta, oculta, onOcultar }: Props) {
+export default function Sidebar({ vista, onCambiar, salud, abierta, oculta, onOcultar, onCerrar }: Props) {
   const online = salud?.estado === "ok";
   return (
     <aside className={`sidebar ${abierta ? "abierta" : ""} ${oculta ? "oculta" : ""}`}>
@@ -55,6 +57,17 @@ export default function Sidebar({ vista, onCambiar, salud, abierta, oculta, onOc
           aria-label="Ocultar menú"
         >
           <PanelLeftClose size={15} />
+        </button>
+        {/* Cierre del drawer en mobile: la hamburguesa se desvanece al
+            abrir, así que el X vive dentro de la propia sidebar. */}
+        <button
+          type="button"
+          className="icon-btn drawer-close"
+          onClick={onCerrar}
+          title="Cerrar menú"
+          aria-label="Cerrar menú"
+        >
+          <X size={16} />
         </button>
       </div>
 

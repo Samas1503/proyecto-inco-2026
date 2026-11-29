@@ -43,7 +43,7 @@ export default function ChatView({ salud, onConsulta, consultaInicial, panelOcul
   const [ocupado, setOcupado] = useState(false);
   const [props_, setProps] = useState<Proposiciones>({});
   const [refreshKey, setRefreshKey] = useState(0);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const finRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const online = salud?.estado === "ok";
@@ -52,9 +52,12 @@ export default function ChatView({ salud, onConsulta, consultaInicial, panelOcul
     api.proposiciones().then(setProps).catch(() => {});
   }, []);
 
+  /* Auto-scroll al último mensaje. Se usa un centinela + scrollIntoView:
+     en desktop el contenedor scrolleable es .mensajes, pero en <=1024px el
+     layout pasa a columna y quien scrollea es .chat-layout — scrollIntoView
+     sube por los ancestros hasta el que corresponda en cada caso. */
   useEffect(() => {
-    const el = scrollRef.current;
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    finRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [mensajes]);
 
   const agregarResultado = useCallback(
@@ -150,7 +153,7 @@ export default function ChatView({ salud, onConsulta, consultaInicial, panelOcul
           </div>
         </header>
 
-        <div className="mensajes" ref={scrollRef}>
+        <div className="mensajes">
           {mensajes.length === 0 && (
             <div className="chat-vacio">
               <div className="vacio-avatar">🍽️</div>
@@ -174,7 +177,7 @@ export default function ChatView({ salud, onConsulta, consultaInicial, panelOcul
             m.rol === "usuario" ? (
               <div key={m.id} className="msg usuario">
                 <div className="msg-avatar usuario"><User size={15} /></div>
-                <div style={{ maxWidth: "75%" }}>
+                <div className="msg-cuerpo">
                   <div className="burbuja">{m.texto}</div>
                   <div className="msg-hora">{fmtHora(m.ts)}</div>
                 </div>
@@ -182,12 +185,14 @@ export default function ChatView({ salud, onConsulta, consultaInicial, panelOcul
             ) : (
               <div key={m.id} className="msg agente">
                 <div className="msg-avatar agente">🍽️</div>
-                <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="msg-cuerpo-agente">
                   <AgentBubble msg={m} props_={props_} onConfirmar={confirmar} ocupado={ocupado} />
                 </div>
               </div>
             )
           )}
+          {/* centinela del auto-scroll */}
+          <div ref={finRef} />
         </div>
 
         <div className="chat-input">
