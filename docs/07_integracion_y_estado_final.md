@@ -37,7 +37,7 @@ La etapa posterior empaquetó el backend y reorganizó el repo:
   `test_grafos.py`, `test_api.py` y `test_cli.py`.
 * `specs/` → `docs/especificaciones/`, `documentos_referencia/` →
   `docs/referencia/`, `GLOSARY.md` → `docs/GLOSARY.md`, cuadernos →
-  `notebooks/`.
+  `docs/notebooks/`.
 
 ## 2. Cambio de estado respecto de la versión anterior
 

@@ -150,7 +150,7 @@ Detalles importantes:
 
 ## 7. Notebooks históricos (Google Colab)
 
-`notebooks/` conserva los tres cuadernos del desarrollo original en Colab:
+`docs/notebooks/` conserva los tres cuadernos del desarrollo original en Colab:
 
 * `IC2026 - Trabajo de Campo - G2.ipynb` — cuaderno principal unificado;
 * `main.ipynb` — alias del cuaderno principal;
