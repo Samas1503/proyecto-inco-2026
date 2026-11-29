@@ -4,3 +4,6 @@
 // descomentar la segunda:
 window.__SBC_API_URL__ = "https://sbc-backend-phi.vercel.app";
 // window.__SBC_API_URL__ = "http://localhost:8000";
+
+// Edicion de esta copia: la vista "Presentacion" solo existe en la web.
+window.__SBC_EDICION__ = "local";
