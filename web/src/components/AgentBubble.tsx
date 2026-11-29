@@ -35,13 +35,15 @@ function desc(props: Proposiciones, codigo: string): string {
 
 function Decision({ paso, certezas }: { paso: PasoTraza; certezas: Record<string, { certeza: number | null }> | undefined }) {
   const alerta = paso.tipo === "alerta";
+  const custom = paso.custom === true || typeof paso.regla === "string"; // "C<id>"
   const cert = certezas?.[String(paso.regla)]?.certeza;
   return (
-    <div className={`decision ${alerta ? "alerta" : ""}`}>
+    <div className={`decision ${alerta ? "alerta" : ""} ${custom ? "custom" : ""}`}>
       <div className="decision-head">
-        {alerta ? <AlertTriangle size={14} color="#fb7185" /> : <Lightbulb size={14} color="#2dd4bf" />}
-        <span className="decision-regla">{paso.etiqueta}</span>
+        {alerta ? <AlertTriangle size={14} color="#fb7185" /> : <Lightbulb size={14} color={custom ? "#a78bfa" : "#2dd4bf"} />}
+        <span className="decision-regla">{paso.etiqueta || `R_${paso.regla}`}</span>
         <span className={`chip ${alerta ? "chip-rose" : "chip-teal"}`}>{alerta ? "Alerta" : "Sugerencia"}</span>
+        {custom && <span className="chip chip-violet">custom</span>}
         {paso.formal && <span className="formal">{paso.formal}</span>}
       </div>
       <div className="decision-conclusion">{paso.conclusion}</div>

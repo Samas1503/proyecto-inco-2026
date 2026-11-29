@@ -85,9 +85,15 @@ export default function SessionsView({ refreshKey }: Props) {
                   </td>
                   <td>
                     <div className="codigos">
-                      {c.reglas.map((r) => (
-                        <span key={r} className="chip">R{r}</span>
-                      ))}
+                      {c.reglas.map((r) =>
+                        typeof r === "number" ? (
+                          <span key={r} className="chip">R{r}</span>
+                        ) : (
+                          <span key={r} className="chip chip-violet" title="Regla custom del usuario">
+                            R_{r}
+                          </span>
+                        )
+                      )}
                       {c.reglas.length === 0 && <span className="stat-sub">—</span>}
                     </div>
                   </td>

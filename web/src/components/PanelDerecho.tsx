@@ -55,6 +55,8 @@ export default function PanelDerecho({ salud, refreshKey, oculto, onOcultar }: P
   const porModulo = useMemo(() => {
     const acc: Record<string, number> = { A: 0, B: 0, C: 0, D: 0, E: 0 };
     for (const [num, s] of Object.entries(stats?.reglas ?? {})) {
+      // claves custom ("C3") no pertenecen a ningún módulo: se saltean
+      if (!Number.isFinite(Number(num))) continue;
       acc[moduloDeRegla(Number(num))] += s.disparos;
     }
     return MODULO_ORDEN.map((m) => ({ modulo: m, nombre: MODULOS[m].nombre, disparos: acc[m] }));

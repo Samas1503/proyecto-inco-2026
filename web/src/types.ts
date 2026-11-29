@@ -17,13 +17,16 @@ export interface Salud {
 // POST /consultar
 // ---------------------------------------------------------------------------
 export interface PasoTraza {
-  regla: number;
-  etiqueta: string; // p. ej. "R_E / R5"
+  // Reglas base: número (1..30). Reglas custom: string "C<id>" (p. ej. "C3")
+  // con custom:true y etiqueta "R_C3". Todo render debe degradar bien ante ambos.
+  regla: number | string;
+  etiqueta: string; // p. ej. "R_E / R5" o "R_C3"
   premisa: string;
   conclusion: string;
   formal: string; // "M → N"
   tipo: "sugerencia" | "alerta" | string;
   deduce: string[]; // códigos concluidos
+  custom?: boolean; // true si el paso disparó una regla del usuario
 }
 
 export interface Reconocido {
@@ -92,7 +95,7 @@ export interface ResultadoConsulta {
   memoria?: string[];
   deducidas: string[];
   traza: PasoTraza[];
-  reglas_disparadas: number[];
+  reglas_disparadas: (number | string)[]; // números (base) y/o "C<id>" (custom)
   alertas: PasoTraza[];
   disparos?: number;
   tope_alcanzado?: boolean;
@@ -112,7 +115,7 @@ export interface ConsultaHistorial {
   fuente: string; // "texto" | "hechos" | "caso" ...
   texto: string;
   iniciales: string[];
-  reglas: number[];
+  reglas: (number | string)[]; // números (base) y/o "C<id>" (custom)
 }
 
 export interface Historial {
@@ -162,6 +165,96 @@ export interface ProposicionInfo {
 }
 
 export type Proposiciones = Record<string, ProposicionInfo>;
+
+// ---------------------------------------------------------------------------
+// Reglas custom del usuario: POST /reglas/validar, POST /reglas,
+// GET /reglas/custom, DELETE /reglas/custom/{id}
+// ---------------------------------------------------------------------------
+
+/** Body compartido de POST /reglas/validar y POST /reglas. */
+export interface ReglaNueva {
+  antecedentes: string[]; // códigos de proposición (AND)
+  consecuentes: string[]; // códigos de proposición
+  descripcion: string;
+  salience: number; // default 0
+}
+
+export type TipoContradiccion =
+  | "insatisfacible"
+  | "oposicion_directa"
+  | "conflicto_acciones"
+  | "ciclo"
+  | string;
+
+export interface Contradiccion {
+  tipo: TipoContradiccion;
+  regla: number | null; // regla base involucrada, si aplica
+  explicacion: string;
+}
+
+export type TipoSolapamiento =
+  | "identica"
+  | "subsumida"
+  | "subsume"
+  | "mismo_consecuente"
+  | string;
+
+export interface Solapamiento {
+  tipo: TipoSolapamiento;
+  regla: number; // regla base que se solapa
+  explicacion: string;
+}
+
+export type VeredictoImpacto =
+  | "mejora"
+  | "empeora"
+  | "neutro"
+  | "mixto"
+  | "invalida"
+  | string;
+
+export interface ImpactoRegla {
+  veredicto: VeredictoImpacto;
+  resumen: string; // texto corto en español
+  escenarios_simulados: number;
+  decisiones_antes: number;
+  decisiones_despues: number;
+  conflictos_antes: number;
+  conflictos_despues: number;
+  escenarios_nuevos_con_decision: number;
+  habilita_reglas: number[]; // reglas base que ahora pueden disparar
+  nunca_dispara: boolean;
+  razones: string[];
+}
+
+export interface ValidacionRegla {
+  valida: boolean;
+  errores: string[]; // errores duros (bloquean el guardado)
+  contradicciones: Contradiccion[];
+  solapamientos: Solapamiento[];
+  impacto: ImpactoRegla;
+}
+
+/** Regla del usuario persistida en la base (GET /reglas/custom). */
+export interface ReglaCustom {
+  id: number;
+  antecedentes: string[];
+  consecuentes: string[];
+  descripcion: string;
+  salience: number;
+  ts: number; // epoch seconds
+  activa: boolean;
+}
+
+export interface ReglasCustom {
+  reglas: ReglaCustom[];
+}
+
+/** Respuesta 201 de POST /reglas. */
+export interface ReglaCreada {
+  id: number;
+  validacion: ValidacionRegla;
+}
 
 // ---------------------------------------------------------------------------
 // Estado del chat (solo frontend)
