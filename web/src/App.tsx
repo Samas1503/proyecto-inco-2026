@@ -40,11 +40,29 @@ function paramsIniciales(): { vista: Vista; consulta?: string } {
   return { vista: v && VISTAS.includes(v) ? v : "chat", consulta: q || undefined };
 }
 
+// Breakpoint del shell mobile: sidebar y panel derecho son drawers overlay.
+const MQ_MOBILE = "(max-width: 768px)";
+
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const onChange = () => setMatches(mq.matches);
+    onChange();
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, [query]);
+  return matches;
+}
+
 export default function App() {
   const [inicial] = useState(paramsIniciales);
   const [vista, setVista] = useState<Vista>(inicial.vista);
   const [salud, setSalud] = useState<Salud | null>(null);
   const [menuAbierto, setMenuAbierto] = useState(false);
+  // Apertura del panel derecho como drawer en mobile (simétrico a menuAbierto).
+  const [panelAbierto, setPanelAbierto] = useState(false);
+  const esMobile = useMediaQuery(MQ_MOBILE);
   // Colapso de los paneles del shell (persistido en localStorage).
   const [sidebarOculta, setSidebarOculta] = useState(() => leerFlagLS(LS_SIDEBAR));
   const [panelOculto, setPanelOculto] = useState(() => leerFlagLS(LS_PANEL));
@@ -69,15 +87,24 @@ export default function App() {
     };
   }, []);
 
-  // Esc cierra el drawer de la sidebar (solo existe abierto en mobile).
+  // Esc cierra cualquier drawer abierto (solo existen abiertos en mobile).
   useEffect(() => {
-    if (!menuAbierto) return;
+    if (!menuAbierto && !panelAbierto) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMenuAbierto(false);
+      if (e.key === "Escape") {
+        setMenuAbierto(false);
+        setPanelAbierto(false);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [menuAbierto]);
+  }, [menuAbierto, panelAbierto]);
+
+  // Al salir del breakpoint mobile el drawer del panel vuelve a cerrarse:
+  // el colapso persistido (panelOculto) es quien manda en desktop.
+  useEffect(() => {
+    if (!esMobile) setPanelAbierto(false);
+  }, [esMobile]);
 
   // Persistir el colapso de los paneles.
   useEffect(() => {
@@ -106,14 +133,39 @@ export default function App() {
   // Última vista del shell antes de entrar al slide: "Salir"/Esc vuelve ahí.
   const vistaPrevia = useRef<Vista>(inicial.vista !== "presentacion" ? inicial.vista : "chat");
 
+  const cerrarDrawers = () => {
+    setMenuAbierto(false);
+    setPanelAbierto(false);
+  };
+
   const cambiar = (v: Vista) => {
     if (v !== "presentacion") vistaPrevia.current = v;
     setVista(v);
+    cerrarDrawers();
+  };
+
+  // Los drawers de mobile son excluyentes: abrir uno cierra el otro
+  // (se solapan visualmente sobre el mismo backdrop).
+  const toggleMenu = () => {
+    const abrir = !menuAbierto;
+    setMenuAbierto(abrir);
+    if (abrir) setPanelAbierto(false);
+  };
+
+  const abrirPanel = () => {
+    setPanelAbierto(true);
     setMenuAbierto(false);
+    // El gesto "mostrar panel" también descolapsa el panel en desktop,
+    // por si el viewport vuelve a agrandarse con el drawer abierto.
+    setPanelOculto(false);
   };
 
   const fabSidebarVisible = sidebarOculta;
-  const fabPanelVisible = panelOculto || vista !== "chat";
+  // En mobile el panel es un drawer cerrado por defecto: el fab queda
+  // visible siempre en el chat salvo que haya un drawer abierto.
+  const fabPanelVisible = esMobile
+    ? vista === "chat" && !panelAbierto && !menuAbierto
+    : panelOculto || vista !== "chat";
   const fabPanelDeshabilitado = vista !== "chat";
 
   // Slide de presentación: full-bleed, sin sidebar ni panel derecho.
@@ -128,21 +180,23 @@ export default function App() {
 
   return (
     <div
-      className={`app ${sidebarOculta ? "sidebar-oculta" : ""} ${panelOculto ? "panel-oculto" : ""} ${menuAbierto ? "menu-abierto" : ""}`}
+      className={`app ${sidebarOculta ? "sidebar-oculta" : ""} ${panelOculto ? "panel-oculto" : ""} ${menuAbierto ? "menu-abierto" : ""} ${panelAbierto ? "panel-abierto" : ""}`}
     >
       <button
         className="menu-toggle"
-        onClick={() => setMenuAbierto((v) => !v)}
+        onClick={toggleMenu}
         aria-label={menuAbierto ? "Cerrar menú" : "Abrir menú"}
-        /* abierto: queda invisible bajo el drawer; no debe recibir foco */
-        tabIndex={menuAbierto ? -1 : 0}
-        aria-hidden={menuAbierto}
+        /* con un drawer abierto queda invisible bajo el overlay; no debe
+           recibir foco (vale para ambos drawers: menú y panel) */
+        tabIndex={menuAbierto || panelAbierto ? -1 : 0}
+        aria-hidden={menuAbierto || panelAbierto}
       >
         <Menu size={18} />
       </button>
+      {/* backdrop compartido por ambos drawers (menú izq. y panel der.) */}
       <div
-        className={`sidebar-backdrop ${menuAbierto ? "abierta" : ""}`}
-        onClick={() => setMenuAbierto(false)}
+        className={`sidebar-backdrop ${menuAbierto || panelAbierto ? "abierta" : ""}`}
+        onClick={cerrarDrawers}
       />
       <Sidebar
         vista={vista}
@@ -167,11 +221,13 @@ export default function App() {
         >
           <PanelLeftOpen size={17} />
         </button>
-        {/* Reapertura del panel derecho: en vistas sin panel queda deshabilitado. */}
+        {/* Reapertura del panel derecho: en mobile abre el drawer overlay;
+            en desktop descolapsa el panel inline. En vistas sin panel queda
+            deshabilitado. */}
         <button
           type="button"
           className={`fab-toggle fab-der ${fabPanelVisible ? "visible" : ""}`}
-          onClick={() => setPanelOculto(false)}
+          onClick={() => (esMobile ? abrirPanel() : setPanelOculto(false))}
           disabled={fabPanelDeshabilitado}
           title={
             fabPanelDeshabilitado
@@ -191,7 +247,9 @@ export default function App() {
             onConsulta={onConsulta}
             consultaInicial={inicial.consulta}
             panelOculto={panelOculto}
+            panelAbierto={panelAbierto}
             onOcultarPanel={() => setPanelOculto(true)}
+            onCerrarPanel={() => setPanelAbierto(false)}
           />
         )}
         {vista === "sesiones" && <SessionsView refreshKey={refreshKey} />}

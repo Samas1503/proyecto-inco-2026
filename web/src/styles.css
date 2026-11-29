@@ -194,9 +194,12 @@ input, textarea, select { font-family: inherit; }
   transition: opacity 0.18s ease;
 }
 
-/* cierre del drawer dentro de la propia sidebar (solo mobile; la media
-   query lo muestra). En desktop el cierre es .sidebar-close. */
-.drawer-close { display: none; }
+/* cierre del drawer dentro de la propia sidebar/panel (solo mobile; la
+   media query lo muestra). En desktop el cierre es .sidebar-close /
+   .panel-close. Va con .icon-btn delante: los botones llevan esa clase y
+   su display:grid (definido más abajo) ganaría por orden al empatar
+   especificidad — así quedó visible en desktop en el commit responsive. */
+.icon-btn.drawer-close { display: none; }
 
 .sidebar-backdrop {
   display: none;
@@ -1404,7 +1407,7 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
   /* en mobile el menú lo maneja hamburguesa + backdrop + X del drawer:
      se ocultan el colapso interno y el fab de reapertura de desktop */
   .sidebar-close { display: none; }
-  .drawer-close { display: grid; margin-left: auto; }
+  .icon-btn.drawer-close { display: grid; margin-left: auto; }
   .fab-izq { display: none; }
   /* el fab del panel deshabilitado (vistas sin panel) solo ensuciaba:
      quedaba encima de "Nueva regla"/"Actualizar" en el título de cada vista */
@@ -1446,8 +1449,46 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
   /* la consulta en texto largo merece columna propia dentro del scroll */
   .tabla th:nth-child(4), .tabla td:nth-child(4) { min-width: 150px; }
 
-  /* --- panel derecho reubicado abajo --- */
-  .panel-der { padding: 8px 12px 26px; }
+  /* --- panel derecho: drawer overlay desde la derecha ---
+     Simétrico al menú: oculto por defecto (translateX fuera de pantalla),
+     se abre con .fab-der y se cierra con X / Esc / backdrop. Al ser fixed
+     queda fuera del flujo: ni cerrado ni abierto ocupa espacio ni genera
+     scroll en .chat-layout (que sigue apilado desde la query de 1024px). */
+  .panel-der {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: min(320px, 88vw);
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    /* deshace el align-items:start de la grilla de 769-1024px: las cards
+       del drawer van a ancho completo, como en el panel de desktop */
+    align-items: stretch;
+    margin-right: 0;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 14px calc(16px + env(safe-area-inset-bottom, 0px));
+    border-top: none;
+    border-left: 1px solid var(--border-soft);
+    background: var(--bg-2);
+    transform: translateX(102%);
+    transition: transform 0.24s cubic-bezier(0.32, 0.72, 0.35, 1);
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
+  }
+  .panel-der.abierto { transform: none; }
+  /* El colapso persistido de desktop (.oculto -> display:none en la query
+     de 1024px) no debe interferir: en mobile la visibilidad la maneja
+     exclusivamente .abierto. */
+  .panel-der.oculto { display: flex; }
+  /* X del drawer en el borde interno (espejo del X de la sidebar); el
+     botón de colapso inline (.panel-close) es solo desktop/tablet. */
+  .panel-der .panel-toolbar { justify-content: flex-start; }
+  .panel-der .drawer-close { margin-left: 0; }
+  .panel-close { display: none; }
+  /* con el drawer del panel abierto, la hamburguesa cede el paso al X del
+     drawer — mismo tratamiento que con .menu-abierto */
+  .app.panel-abierto .menu-toggle { opacity: 0; pointer-events: none; }
+  /* aire para el fab del panel en el header del chat (espejo del aire que
+     se deja a la izquierda para la hamburguesa) */
+  .chat-header { padding-right: 66px; }
 
   /* toast a ancho completo, centrado */
   .toast { left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); text-align: center; }

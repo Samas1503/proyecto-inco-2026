@@ -6,7 +6,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Area, AreaChart, Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
-import { Activity, Cpu, PanelRightClose, PieChart as PieIcon } from "lucide-react";
+import { Activity, Cpu, PanelRightClose, PieChart as PieIcon, X } from "lucide-react";
 import { api } from "../api";
 import type { Estadisticas, Historial, Salud } from "../types";
 import { MODULOS, MODULO_ORDEN, moduloDeRegla } from "../domain";
@@ -14,8 +14,10 @@ import { MODULOS, MODULO_ORDEN, moduloDeRegla } from "../domain";
 interface Props {
   salud: Salud | null;
   refreshKey: number;
-  oculto: boolean; // colapso del panel (estado del shell)
-  onOcultar: () => void;
+  oculto: boolean; // colapso del panel en desktop (estado persistido del shell)
+  abierto: boolean; // apertura como drawer overlay en mobile
+  onOcultar: () => void; // colapso desktop
+  onCerrar: () => void; // cierre del drawer mobile (X dentro del panel)
 }
 
 function sparklineDesde(hist: Historial | null): { dia: string; n: number }[] {
@@ -38,7 +40,7 @@ function sparklineDesde(hist: Historial | null): { dia: string; n: number }[] {
   return etiquetas.map((k) => ({ dia: k.slice(5), n: buckets.get(k) ?? 0 }));
 }
 
-export default function PanelDerecho({ salud, refreshKey, oculto, onOcultar }: Props) {
+export default function PanelDerecho({ salud, refreshKey, oculto, abierto, onOcultar, onCerrar }: Props) {
   const [stats, setStats] = useState<Estadisticas | null>(null);
   const [hist, setHist] = useState<Historial | null>(null);
   const online = salud?.estado === "ok";
@@ -68,11 +70,23 @@ export default function PanelDerecho({ salud, refreshKey, oculto, onOcultar }: P
   const totalConsultas = stats?.total_consultas ?? hist?.consultas.length ?? 0;
 
   return (
-    <div className={`panel-der ${oculto ? "oculto" : ""}`}>
+    <div className={`panel-der ${oculto ? "oculto" : ""} ${abierto ? "abierto" : ""}`}>
       <div className="panel-toolbar">
+        {/* Cierre del drawer en mobile: espejo del X de la sidebar
+            (el fab que lo abre se desvanece al abrirse). */}
         <button
           type="button"
-          className="icon-btn"
+          className="icon-btn drawer-close"
+          onClick={onCerrar}
+          title="Cerrar panel"
+          aria-label="Cerrar panel"
+        >
+          <X size={16} />
+        </button>
+        {/* Colapso inline: solo desktop (en mobile lo oculta el CSS). */}
+        <button
+          type="button"
+          className="icon-btn panel-close"
           onClick={onOcultar}
           title="Ocultar panel"
           aria-label="Ocultar panel"

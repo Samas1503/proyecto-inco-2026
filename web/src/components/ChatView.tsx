@@ -31,13 +31,15 @@ interface Props {
   onConsulta: (consultaId?: number) => void; // refresca stats + precarga feedback
   consultaInicial?: string; // deep-link ?q=...
   panelOculto: boolean; // colapso del panel derecho (estado del shell)
+  panelAbierto: boolean; // apertura como drawer overlay en mobile
   onOcultarPanel: () => void;
+  onCerrarPanel: () => void; // cierre del drawer mobile (X / backdrop / Esc)
 }
 
 let secuencia = 0;
 const nuevoId = () => `m${Date.now()}_${secuencia++}`;
 
-export default function ChatView({ salud, onConsulta, consultaInicial, panelOculto, onOcultarPanel }: Props) {
+export default function ChatView({ salud, onConsulta, consultaInicial, panelOculto, panelAbierto, onOcultarPanel, onCerrarPanel }: Props) {
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const [texto, setTexto] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -225,7 +227,9 @@ export default function ChatView({ salud, onConsulta, consultaInicial, panelOcul
         salud={salud}
         refreshKey={refreshKey}
         oculto={panelOculto}
+        abierto={panelAbierto}
         onOcultar={onOcultarPanel}
+        onCerrar={onCerrarPanel}
       />
     </div>
   );
