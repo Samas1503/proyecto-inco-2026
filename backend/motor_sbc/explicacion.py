@@ -44,7 +44,7 @@ import functools
 import io
 import re
 
-from marcos import Rule, EXPERTA_DISPONIBLE
+from .marcos import Rule, EXPERTA_DISPONIBLE
 
 # =====================================================================
 # 1. CATÁLOGO DE EXPLICACIONES (número de regla -> justificación)
@@ -202,6 +202,7 @@ def registrar_explicacion(numero, premisa, conclusion, formal="",
 class _Estado:
     def __init__(self):
         self.detalle = False   # True: muestra también el print propio de cada regla
+        self.imprimir = True   # False: modo librería, registra la traza sin imprimir
         self.reiniciar()
 
     def reiniciar(self):
@@ -221,6 +222,16 @@ def reiniciar():
 def activar_detalle(valor=True):
     """Muestra (o no) el mensaje técnico propio de cada regla bajo la explicación."""
     ESTADO.detalle = bool(valor)
+
+
+def activar_impresion(valor=True):
+    """Activa o silencia la impresión de explicaciones por stdout.
+
+    Las interfaces de consola la dejan activada; cuando el paquete se usa
+    como librería (AgenteSBC, API, Streamlit) se desactiva y la traza se
+    consume estructurada desde ESTADO.traza.
+    """
+    ESTADO.imprimir = bool(valor)
 
 
 # =====================================================================
@@ -289,8 +300,9 @@ def explicar(regla, premisa=None, conclusion=None, formal=None,
     etiqueta = _etiqueta(regla) if isinstance(regla, int) else str(regla)
     refuerzo = f": {formal}" if formal else ""
     prefijo = " !! ALERTA" if tipo == "alerta" else " -> Sugerencia"
-    print(f"{prefijo}: {conclusion}")
-    print(f"      porque {premisa} (Regla {etiqueta}{refuerzo})")
+    if ESTADO.imprimir:
+        print(f"{prefijo}: {conclusion}")
+        print(f"      porque {premisa} (Regla {etiqueta}{refuerzo})")
 
     ESTADO.traza.append(dict(regla=regla, etiqueta=etiqueta, conclusion=conclusion,
                              premisa=premisa, formal=formal, tipo=tipo, deduce=deduce))
@@ -334,7 +346,7 @@ def _envolver(funcion):
 
         numero = numero_de_regla(nombre)
         if numero is not None and numero in CATALOGO:
-            if explicar(numero) and ESTADO.detalle and texto_propio:
+            if explicar(numero) and ESTADO.detalle and texto_propio and ESTADO.imprimir:
                 for linea in texto_propio.splitlines():
                     print(f"      [detalle] {linea.strip()}")
         else:
@@ -343,10 +355,11 @@ def _envolver(funcion):
             if clave not in ESTADO.vistas:
                 ESTADO.vistas.add(clave)
                 etiqueta = _etiqueta(numero) if numero is not None else nombre
-                if texto_propio:
-                    print(texto_propio)
-                else:
-                    print(f" -> Regla disparada: {etiqueta} (sin explicación registrada)")
+                if ESTADO.imprimir:
+                    if texto_propio:
+                        print(texto_propio)
+                    else:
+                        print(f" -> Regla disparada: {etiqueta} (sin explicación registrada)")
                 ESTADO.traza.append(dict(
                     regla=clave, etiqueta=etiqueta, tipo="sugerencia", formal="",
                     premisa="", deduce=(),

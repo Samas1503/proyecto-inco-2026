@@ -12,7 +12,7 @@ Nota: la clase MotorModulosAB es la misma que está en el notebook
 `motor_completo.py` la importe junto con los módulos C, D y E.
 """
 
-from marcos import (
+from .marcos import (
     KnowledgeEngine, Rule, Fact, Contexto, Cliente, Insumo,
     Proveedor, Operacion, HechoSimbolico, OR, AND, NOT,
     cargar_caso_1, cargar_caso_2

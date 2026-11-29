@@ -1,0 +1,2 @@
+[console_scripts]
+sbc = motor_sbc.cli:main

@@ -23,11 +23,11 @@ demostración deja de usarse apenas se encuentra el archivo real.)
 import importlib
 import inspect
 
-from marcos import KnowledgeEngine, MotorDemostracionCaso1
-from reglas_modulos_c_d_e import MotorModulosCDE
-from explicacion import instrumentar
+from .marcos import KnowledgeEngine, MotorDemostracionCaso1
+from .reglas_modulos_c_d_e import MotorModulosCDE
+from .explicacion import instrumentar
 
-NOMBRE_MODULO_AB = "reglas_modulos_a_b"
+NOMBRE_MODULO_AB = "motor_sbc.reglas_modulos_a_b"
 
 
 def _clases_reglas_ab():

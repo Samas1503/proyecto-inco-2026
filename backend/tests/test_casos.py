@@ -4,9 +4,9 @@ import contextlib
 import io
 import unittest
 
-from explicacion import ESTADO, reiniciar
-from marcos import HechoSimbolico, cargar_caso_1, cargar_caso_2, cargar_caso_3
-from motor_completo import MotorCompleto, REGLAS_AB_CARGADAS
+from motor_sbc.explicacion import ESTADO, reiniciar
+from motor_sbc.marcos import HechoSimbolico, cargar_caso_1, cargar_caso_2, cargar_caso_3
+from motor_sbc.motor_completo import MotorCompleto, REGLAS_AB_CARGADAS
 
 
 def ejecutar_loader(loader):

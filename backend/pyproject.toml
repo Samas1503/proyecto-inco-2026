@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "motor-sbc"
+version = "1.0.0"
+description = "Sistema Basado en Conocimiento para optimización de inventarios gastronómicos (InCo 2026, FI-UNJu)"
+requires-python = ">=3.9"
+dependencies = [
+    "frozendict==1.2",
+    "experta==1.9.4",
+]
+
+[project.optional-dependencies]
+api = ["fastapi>=0.110", "uvicorn>=0.29"]
+
+[project.scripts]
+sbc = "motor_sbc.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["motor_sbc*"]

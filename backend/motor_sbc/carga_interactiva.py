@@ -1,30 +1,14 @@
 """
-Interfaz de Consola del Sistema Experto
-Trabajo de Campo - Inteligencia del Conocimiento (InCo 2026)
-Punto 5: Desarrollador de Interfaz y Módulo de Explicación
+Carga interactiva de hechos del día y utilidades de entrada por consola.
 
-Uso:
-    python interfaz.py                 # menú interactivo
-    python interfaz.py --caso 3        # ejecuta directo un caso de uso (1, 2 o 3)
-    python interfaz.py --caso 1 --detalle   # además muestra el detalle técnico
-
-Flujo: preguntas al usuario -> hechos (Marcos + HechoSimbolico) -> motor
-(`motor_completo.MotorCompleto`) -> explicación de cada regla disparada.
+Extraído de la interfaz de consola original (Punto 5). Lo consumen el CLI
+one-shot (`--interactivo`) y el REPL del paquete motor_sbc.
 """
 
-import argparse
-import sys
-
-import explicacion
-import motor_completo
-from marcos import (
+from .marcos import (
     Contexto, Cliente, Insumo, Proveedor, Operacion,
     DICCIONARIO_PROPOSICIONES, HechoSimbolico,
-    cargar_caso_1, cargar_caso_2, cargar_caso_3,
 )
-
-MAX_DISPAROS = 500   # tope de seguridad contra bucles infinitos
-
 
 class EntradaTerminada(Exception):
     """Se cerró la entrada estándar (Ctrl+D / fin de archivo)."""
@@ -220,114 +204,9 @@ def cargar_interactivo_completo():
 
     return _con_simbolicos(marcos)
 
-
-# =====================================================================
-# 3. EJECUCIÓN DEL MOTOR
-# =====================================================================
-def _describir(hecho):
+def describir_hecho(hecho):
+    """Representación legible de un hecho de marco para mostrar en consola."""
     nombre = type(hecho).__name__.replace("Marco", "")
     datos = ", ".join(f"{k}={v}" for k, v in dict(hecho).items()
                       if isinstance(k, str) and not k.startswith("__"))
     return f"{nombre}({datos})"
-
-
-def ejecutar(hechos, titulo):
-    """Carga los hechos en un motor nuevo, lo ejecuta y explica cada decisión."""
-    print("\n" + "=" * 70)
-    print(f" {titulo}")
-    print("=" * 70)
-    print("\nHechos ingresados (Memoria de Trabajo inicial):")
-    for h in hechos:
-        if type(h).__name__ != "HechoSimbolico":
-            print(f"  - {_describir(h)}")
-    codigos = [h["codigo"] for h in hechos if type(h).__name__ == "HechoSimbolico"]
-    if codigos:
-        print(f"  - Proposiciones verdaderas: {', '.join(codigos)}")
-
-    explicacion.reiniciar()
-    motor = motor_completo.MotorCompleto()
-    motor.reset()
-    for h in hechos:
-        motor.declare(h)
-
-    print("\nEncadenamiento hacia adelante:\n")
-    motor.run(steps=MAX_DISPAROS)
-    if explicacion.ESTADO.disparos >= MAX_DISPAROS:
-        print(f"\n[AVISO] Se alcanzó el tope de {MAX_DISPAROS} disparos: posible bucle de reglas.")
-    explicacion.resumen()
-    if not motor_completo.REGLAS_AB_CARGADAS:
-        print("\n[Nota] Faltan las reglas de los módulos A y B (Punto 3): "
-              "solo están activas R5, R6 y R10 de demostración.")
-
-
-# =====================================================================
-# 4. MENÚ PRINCIPAL
-# =====================================================================
-CASOS = {
-    "1": ("CASO 1: Ajuste de menú por clima frío y público familiar", cargar_caso_1),
-    "2": ("CASO 2: Alta demanda por quincena, sol y grupos grandes", cargar_caso_2),
-    "3": ("CASO 3: Crisis de abastecimiento un domingo por la tarde", cargar_caso_3),
-}
-
-
-def mostrar_menu():
-    estado = "activado" if explicacion.ESTADO.detalle else "desactivado"
-    print("\n" + "=" * 70)
-    print(" SISTEMA EXPERTO - OPTIMIZACIÓN DE INVENTARIOS Y REDUCCIÓN DE DESPERDICIOS")
-    print("=" * 70)
-    print("  1) Caso de uso 1: clima frío y público familiar")
-    print("  2) Caso de uso 2: quincena, sol y grupos grandes")
-    print("  3) Caso de uso 3: crisis domingo por la tarde")
-    print("  4) Ingresar los hechos del día (preguntas)")
-    print(f"  5) Detalle técnico de las reglas: {estado} (cambiar)")
-    print("  0) Salir")
-
-
-def menu():
-    if not motor_completo.REGLAS_AB_CARGADAS:
-        print("\n[AVISO] No se encontró 'reglas_modulos_a_b.py' (Punto 3). Se usan solo "
-              "las reglas de demostración R5, R6 y R10 para los módulos A y B.")
-    while True:
-        mostrar_menu()
-        try:
-            opcion = _leer("\nElegí una opción: ")
-        except EntradaTerminada:
-            break
-        if opcion in CASOS:
-            titulo, cargador = CASOS[opcion]
-            ejecutar(cargador(), titulo)
-        elif opcion == "4":
-            try:
-                hechos = cargar_interactivo_completo()
-            except EntradaTerminada:
-                break
-            ejecutar(hechos, "CONSULTA CON HECHOS DEL DÍA")
-        elif opcion == "5":
-            explicacion.activar_detalle(not explicacion.ESTADO.detalle)
-        elif opcion == "0":
-            break
-        else:
-            print("Opción no válida.")
-    print("\nHasta luego.")
-
-
-def main():
-    try:
-        sys.stdout.reconfigure(encoding="utf-8")   # tildes y símbolos en Windows
-    except Exception:
-        pass
-    parser = argparse.ArgumentParser(description="Interfaz del sistema experto (InCo)")
-    parser.add_argument("--caso", choices=sorted(CASOS), help="ejecuta directo un caso de uso")
-    parser.add_argument("--detalle", action="store_true",
-                        help="muestra el detalle técnico de cada regla")
-    args = parser.parse_args()
-    explicacion.activar_detalle(args.detalle)
-    if args.caso:
-        titulo, cargador = CASOS[args.caso]
-        ejecutar(cargador(), titulo)
-    else:
-        menu()
-
-
-if __name__ == "__main__":
-    main()

@@ -14,7 +14,7 @@ Garantías de Diseño (Auditoría Anti-Bucles y Anti-Deadlocks):
 3. Las reglas de crisis y seguridad bromatológica (R27 y R28) cuentan con salience prioritario para resolver conflictos determinísticamente.
 """
 
-from marcos import (
+from .marcos import (
     KnowledgeEngine, Rule, Fact, Contexto, Cliente, Insumo,
     Proveedor, Operacion, HechoSimbolico, OR, AND, NOT,
     cargar_caso_3

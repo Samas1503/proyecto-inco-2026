@@ -1,0 +1,3 @@
+# Instalación completa del proyecto (backend editable + frontend)
+-e ./backend
+streamlit>=1.28.0
