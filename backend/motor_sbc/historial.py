@@ -51,7 +51,29 @@ CREATE TABLE IF NOT EXISTS feedback (
 """
 
 
+def _url_postgres():
+    """URL de Postgres (Neon) si está configurada, o None."""
+    return os.environ.get("SBC_DATABASE_URL") or os.environ.get("DATABASE_URL")
+
+
 def _conectar(db_path=None):
+    """Conexión a la base del historial.
+
+    Por defecto SQLite local. Si existe SBC_DATABASE_URL/DATABASE_URL con
+    una URL postgres:// (o postgresql://) — el caso de Neon en producción —
+    usa psycopg (dependencia opcional, extra [deploy]) con el esquema
+    adaptado. Los tests y el desarrollo local siguen en SQLite.
+    """
+    url = _url_postgres()
+    if url and str(url).startswith(("postgres://", "postgresql://")) and db_path is None:
+        import psycopg  # dependencia opcional: pip install 'psycopg[binary]'
+        con = psycopg.connect(url)
+        esquema_pg = _ESQUEMA.replace("INTEGER PRIMARY KEY AUTOINCREMENT",
+                                      "INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY")
+        with con.cursor() as cur:
+            cur.execute(esquema_pg)
+        con.commit()
+        return con
     ruta = db_path or DB_PATH
     if str(ruta) != ":memory:":
         Path(ruta).parent.mkdir(parents=True, exist_ok=True)
@@ -60,12 +82,17 @@ def _conectar(db_path=None):
     return con
 
 
+def _marcadores(con, n):
+    """Placeholders según el driver: ? para sqlite, %s para psycopg."""
+    return ",".join(["%s"] * n) if type(con).__module__.startswith("psycopg") else ",".join(["?"] * n)
+
+
 def registrar_consulta(resultado, fuente="", texto="", db_path=None):
     """Persiste una consulta ejecutada. Devuelve el id asignado."""
     with _conectar(db_path) as con:
         cur = con.execute(
             "INSERT INTO consultas (ts, fuente, texto, iniciales, reglas, deducidas, traza)"
-            " VALUES (?,?,?,?,?,?,?)",
+            f" VALUES ({_marcadores(con, 7)})",
             (time.time(), fuente, texto,
              json.dumps(resultado.get("iniciales", []), ensure_ascii=False),
              json.dumps(resultado.get("reglas_disparadas", [])),
@@ -83,7 +110,7 @@ def registrar_feedback(regla, aplicada, funciono=None, nota="", consulta_id=None
     with _conectar(db_path) as con:
         con.execute(
             "INSERT INTO feedback (consulta_id, regla, aplicada, funciono, nota, ts)"
-            " VALUES (?,?,?,?,?,?)",
+            f" VALUES ({_marcadores(con, 6)})",
             (consulta_id, int(regla), int(bool(aplicada)),
              None if funciono is None else int(bool(funciono)), nota, time.time()))
 
