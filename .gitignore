@@ -16,3 +16,8 @@ dist/
 # Historial runtime (artefactos, no versionar)
 datos/
 backend/datos/*.db
+
+# Ejecutable compilado con PyInstaller (regenerable con
+# frontend/compilar-ejecutable.sh); queda versionado solo su README.
+frontend/binario/*
+!frontend/binario/README.md

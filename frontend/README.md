@@ -45,20 +45,48 @@ La URL del backend se lee de `config.js` (editable sin recompilar):
 - para desarrollo local: `http://localhost:8000` con la API corriendo
   (`uvicorn motor_sbc.api:app`).
 
-## Regenerar la copia tras cambios en web/
+## Ejecutable único (sin Python)
+
+`servir.py` también se compila a un **binario autocontenido** con
+PyInstaller: corre en cualquier Linux de la misma arquitectura sin Python
+instalado y sin el repo.
 
 ```bash
-cd web && npm run build && cp -r dist/* ../frontend/
-# (no pisar servir.py, ejecutar.sh, el .desktop ni este README:
-#  dist solo trae index.html, assets/ y config.js)
+./compilar-ejecutable.sh          # genera binario/sbc-inventarios
+                                  # + binario/sbc-inventarios-*.tar.gz
 ```
 
-## Camino futuro: ejecutable único
+El script es idempotente, se autolocaliza e instala PyInstaller en el venv
+si falta. El tarball incluye el binario, un `config.js` de ejemplo y un
+LEEME de uso: es lo que se adjunta como asset en los GitHub Releases.
 
-Si alguna vez se quisiera un binario autocontenido (sin pedir `python3` en el
-sistema), `servir.py` se puede congelar con PyInstaller
-(`pyinstaller --onefile servir.py`). Hoy no hace falta: el lanzador solo usa
-stdlib + bash y cualquier Linux con Python 3 lo corre tal cual.
+Los estáticos de la web viajan **dentro** del ejecutable. La única
+excepción es `config.js`: en el primer arranque el binario lo copia junto
+a sí mismo (o a `~/.config/sbc-inventarios/` si esa carpeta no es
+escribible) y sirve esa copia — así el usuario puede cambiar de backend
+sin recompilar. Los flags son los mismos que en modo script
+(`--puerto`, `--sin-navegador`).
+
+## Regenerar la copia tras cambios en web/
+
+Flujo completo para publicar una actualización del frontend (build web →
+copia local → ejecutable):
+
+```bash
+cd web && npm run build
+rm -rf ../frontend/assets && cp -r dist/* ../frontend/
+# restaurar el config.js pensado para el usuario final (el de web/public
+# detecta el host y no lleva instrucciones):
+git checkout -- ../frontend/config.js   # o editarlo a mano
+cd ../frontend && ./compilar-ejecutable.sh
+```
+
+- `rm -rf assets` antes de copiar evita acumular bundles viejos con hash
+  que el `index.html` nuevo ya no referencia.
+- `dist/` solo trae `index.html`, `assets/` y `config.js`: no pisa
+  `servir.py`, `ejecutar.sh`, el `.desktop` ni este README.
+- Recompilar el binario es lo que hace descargable la versión nueva:
+  subir el tarball resultante al Release correspondiente.
 
 La interfaz Streamlit original quedó como referencia histórica en git
 (`git log -- frontend/`); la UI principal del proyecto es la web React.
