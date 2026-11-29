@@ -367,8 +367,9 @@ def _contradicciones(antecedentes, consecuentes):
         # Pares opuestos con un lado en la candidata y otro en la existente.
         pares_opuestos = [
             par for par in OPOSICIONES
-            if (par[0] in cons and par[1] in conclusiones)
-            or (par[1] in cons and par[0] in conclusiones)
+            if len(par) == 2
+            and any(c in cons for c in par) and any(c in conclusiones for c in par)
+            and not any(c in cons and c in conclusiones for c in par)
         ]
         if not pares_opuestos:
             continue
