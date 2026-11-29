@@ -1,0 +1,14 @@
+#!/bin/sh
+# postinst del paquete sbc-inventarios: refresca las bases del escritorio
+# para que la entrada del menú y el ícono aparezcan sin reloguear.
+# Todo es best-effort: en sistemas sin desktop estas herramientas no existen.
+set -e
+
+if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database -q /usr/share/applications || true
+fi
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true
+fi
+
+exit 0

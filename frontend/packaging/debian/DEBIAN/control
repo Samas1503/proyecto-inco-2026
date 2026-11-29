@@ -1,0 +1,17 @@
+Package: sbc-inventarios
+Version: __VERSION__
+Section: misc
+Priority: optional
+Architecture: amd64
+Maintainer: Samas1503 <https://github.com/Samas1503>
+Homepage: https://github.com/Samas1503/proyecto-inco-2026
+Description: Sistema experto de inventarios de restaurante - programa local
+ Dashboard web del SBC empaquetado como binario autocontenido
+ (PyInstaller onefile): no necesita Python ni otras dependencias
+ instaladas. Sirve la interfaz en http://localhost:8080 y abre el
+ navegador por defecto. Requiere conexion a internet para consultar
+ el backend remoto configurado en config.js.
+ .
+ Sin campo Depends: el ejecutable incluye el runtime de Python y
+ todas las librerias que usa; solo exige una glibc compatible con
+ la del sistema de build (ver packaging/README.md).

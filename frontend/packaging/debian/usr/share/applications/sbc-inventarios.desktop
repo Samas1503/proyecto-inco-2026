@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=SBC Inventarios
+GenericName=Inventario de restaurante
+Comment=Sistema experto de inventarios de restaurante (FI-UNJu) — versión local
+Exec=sbc-inventarios
+Icon=sbc-inventarios
+Terminal=true
+Categories=Utility;
+Keywords=inventario;restaurante;sbc;fi-unju;
+StartupNotify=true
