@@ -21,7 +21,8 @@ import type {
 } from "./types";
 import { mocks } from "./mocks";
 
-const BASE_URL = ((import.meta.env.VITE_API_URL as string | undefined) ?? "/api").replace(/\/+$/, "");
+const runtimeUrl = (typeof window !== "undefined" && (window as unknown as { __SBC_API_URL__?: string }).__SBC_API_URL__) || "";
+const BASE_URL = (runtimeUrl || ((import.meta.env.VITE_API_URL as string | undefined) ?? "/api")).replace(/\/+$/, "");
 const USE_MOCKS = ["true", "1", "yes"].includes(
   String(import.meta.env.VITE_USE_MOCKS ?? "").toLowerCase()
 );
