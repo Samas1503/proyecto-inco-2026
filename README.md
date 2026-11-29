@@ -6,7 +6,7 @@
 [![Experta](https://img.shields.io/badge/engine-Experta%201.9.4%20(Rete)-orange.svg)](https://github.com/nilp0inter/experta)
 [![Streamlit](https://img.shields.io/badge/frontend-Streamlit-red.svg)](https://streamlit.io/)
 [![FastAPI](https://img.shields.io/badge/api-FastAPI-teal.svg)](https://fastapi.tiangolo.com/)
-[![Google Colab](https://img.shields.io/badge/Colab-Open%20Notebook-yellow.svg)](https://colab.research.google.com/github/Samas1503/proyecto-inco-2026/blob/main/notebooks/IC2026%20-%20Trabajo%20de%20Campo%20-%20G2.ipynb)
+[![Google Colab](https://img.shields.io/badge/Colab-Open%20Notebook-yellow.svg)](https://colab.research.google.com/github/Samas1503/proyecto-inco-2026/blob/main/docs/notebooks/IC2026%20-%20Trabajo%20de%20Campo%20-%20G2.ipynb)
 
 ---
 
@@ -106,7 +106,7 @@ La suite (42 pruebas) valida:
 ### Google Colab
 
 Abrir el cuaderno unificado (histórico):
-👉 [`IC2026 - Trabajo de Campo - G2.ipynb`](https://colab.research.google.com/github/Samas1503/proyecto-inco-2026/blob/main/notebooks/IC2026%20-%20Trabajo%20de%20Campo%20-%20G2.ipynb)
+👉 [`IC2026 - Trabajo de Campo - G2.ipynb`](https://colab.research.google.com/github/Samas1503/proyecto-inco-2026/blob/main/docs/notebooks/IC2026%20-%20Trabajo%20de%20Campo%20-%20G2.ipynb)
 
 ---
 
@@ -136,7 +136,7 @@ Abrir el cuaderno unificado (histórico):
 │   ├── app.py                                # Streamlit conectado al motor real
 │   └── requirements.txt
 │
-├── notebooks/                                # cuadernos históricos de Colab
+├── docs/notebooks/                                # cuadernos históricos de Colab
 │
 └── docs/
     ├── README.md                             # índice maestro de la documentación
