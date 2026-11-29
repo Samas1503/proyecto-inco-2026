@@ -1,6 +1,6 @@
 # 04 – Casos de Uso y Trazabilidad
 
-Los casos formales se validaron con el motor unificado. Los resultados coinciden con el informe final y están automatizados en `implementacion/test_casos.py`.
+Los casos formales se validaron con el motor unificado. Los resultados coinciden con el informe final y están automatizados en `backend/tests/test_casos.py`.
 
 ## Caso 1 – Ajuste de menú por clima frío y público familiar
 
@@ -77,4 +77,4 @@ R22 declara el estado intermedio `AW` (`carne en folex`) para habilitar R23. Est
 
 ## Corrección respecto de la fuente histórica
 
-`documentos_referencia/formalizacion_logica.txt` contiene erratas narrativas en las conclusiones de los Casos 2 y 3. Las trazas correctas son las de este documento, la sección 5 del informe final y las pruebas automatizadas.
+`docs/referencia/formalizacion_logica.txt` contiene erratas narrativas en las conclusiones de los Casos 2 y 3. Las trazas correctas son las de este documento, la sección 5 del informe final y las pruebas automatizadas.

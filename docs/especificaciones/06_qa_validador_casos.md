@@ -8,12 +8,12 @@
 
 ## 📚 Documentación y Referencias de Implementación
 
-1. **Guía Teórica de CLIPS (Universidad de Jaén):** [`documentos_referencia/clips_tutorial_ujaen.txt`](../documentos_referencia/clips_tutorial_ujaen.txt).
+1. **Guía Teórica de CLIPS (Universidad de Jaén):** [`docs/referencia/clips_tutorial_ujaen.txt`](../referencia/clips_tutorial_ujaen.txt).
    * Monitoreo de activaciones con `(agenda)`, trazabilidad de inserciones (`==>`), eliminaciones (`<==`) y disparos (`FIRE`).
    * Resolución del Conjunto de Conflicto mediante la **Regla del Mínimo Subíndice** o salience.
 2. **Clase Magistral de Mitchell Blancas:** [Sistema experto y SBC con Experta en Python](https://youtu.be/wZz7ZKaEyGQ).
    * Verificación del encadenamiento hacia adelante conducido por datos y captura de aserciones.
-3. **Formalización Lógica de los 3 Casos:** [`documentos_referencia/formalizacion_logica.txt`](../documentos_referencia/formalizacion_logica.txt).
+3. **Formalización Lógica de los 3 Casos:** [`docs/referencia/formalizacion_logica.txt`](../referencia/formalizacion_logica.txt).
 
 ---
 

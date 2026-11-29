@@ -10,10 +10,10 @@
 
 1. **Clase Magistral de Mitchell Blancas:** [Sistema experto y SBC con Experta en Python](https://youtu.be/wZz7ZKaEyGQ).
    * Manejo de variables con `MATCH`, asignación de identificadores de hechos con `AS`, y mutación/aserción en la Memoria de Trabajo.
-2. **Guía Teórica de CLIPS (Universidad de Jaén):** [`documentos_referencia/clips_tutorial_ujaen.txt`](../documentos_referencia/clips_tutorial_ujaen.txt).
+2. **Guía Teórica de CLIPS (Universidad de Jaén):** [`docs/referencia/clips_tutorial_ujaen.txt`](../referencia/clips_tutorial_ujaen.txt).
    * Encadenamiento secuencial reactivo sin llamadas directas entre funciones.
    * Eliminación o transición de estados intermedios.
-3. **Módulo Base de Hechos:** [`implementacion/marcos.py`](../implementacion/marcos.py).
+3. **Módulo Base de Hechos:** [`backend/motor_sbc/marcos.py`](../../backend/motor_sbc/marcos.py).
    * Contiene los marcos: `Insumo`, `Proveedor`, `Operacion`, `Contexto` y `HechoSimbolico`.
 
 ---

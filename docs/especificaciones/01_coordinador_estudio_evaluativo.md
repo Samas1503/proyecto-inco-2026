@@ -11,9 +11,9 @@
 ## 📚 Documentación y Referencias Obligatorias
 
 El desarrollo de esta sección debe fundamentarse estrictamente en:
-1. **Tutorial de CLIPS (I) – Universidad de Jaén** (*Prof. Fernando Martínez Santiago*, archivado en [`documentos_referencia/clips_tutorial_ujaen.txt`](../documentos_referencia/clips_tutorial_ujaen.txt)).
+1. **Tutorial de CLIPS (I) – Universidad de Jaén** (*Prof. Fernando Martínez Santiago*, archivado en [`docs/referencia/clips_tutorial_ujaen.txt`](../referencia/clips_tutorial_ujaen.txt)).
 2. **Clase Magistral de Experta en Python** (*Ing. Mitchell Blancas*, [Ver video en YouTube](https://youtu.be/wZz7ZKaEyGQ)).
-3. **Diccionario de Formalización Lógica** ([`documentos_referencia/formalizacion_logica.txt`](../documentos_referencia/formalizacion_logica.txt)).
+3. **Diccionario de Formalización Lógica** ([`docs/referencia/formalizacion_logica.txt`](../referencia/formalizacion_logica.txt)).
 
 ---
 

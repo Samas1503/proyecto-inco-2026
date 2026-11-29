@@ -2,7 +2,7 @@
 
 ## 1. Alcance
 
-Esta auditoría cubre el diseño formal de R1–R30 y la implementación unificada en `MotorCompleto`. La validación empírica actual está automatizada en `implementacion/test_casos.py`.
+Esta auditoría cubre el diseño formal de R1–R30 y la implementación unificada en `MotorCompleto`. La validación empírica actual está automatizada en `backend/tests/test_casos.py`.
 
 ## 2. Grafo proposicional
 
@@ -95,7 +95,7 @@ Si una regla futura introduce un bucle, el motor no quedará ejecutando indefini
 
 ## 8. Evidencia empírica actual
 
-`python implementacion/test_casos.py` valida:
+`cd backend && python -m unittest discover -s tests` valida (en `test_casos.py`):
 
 | Prueba | Resultado esperado |
 |---|---|

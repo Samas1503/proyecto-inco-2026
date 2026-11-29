@@ -81,7 +81,7 @@ Permite activar reglas directamente por código proposicional y preserva la traz
 
 ## 3. Derivación de proposiciones
 
-`interfaz._con_simbolicos()` recorre `DICCIONARIO_PROPOSICIONES` y agrega un `HechoSimbolico` cuando una ranura del marco coincide con el valor canonizado. Por ejemplo:
+`con_simbolicos()` (`backend/motor_sbc/carga_interactiva.py`) recorre `DICCIONARIO_PROPOSICIONES` y agrega un `HechoSimbolico` cuando una ranura del marco coincide con el valor canonizado. Por ejemplo:
 
 ```python
 MarcoContexto(temperatura="frio")

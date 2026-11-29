@@ -2,7 +2,7 @@
 
 ## 👤 Rol
 * **Rol:** Desarrollador de Interfaz de Usuario y Módulo de Explicación
-* **Entregable Principal:** Finalización de la aplicación web en Streamlit ([`frontend/app.py`](../frontend/app.py)) conectada al motor de inferencia unificado, con visualización de la Memoria de Trabajo y Módulo de Explicación (*Explainability*).
+* **Entregable Principal:** Finalización de la aplicación web en Streamlit ([`frontend/app.py`](../../frontend/app.py)) conectada al motor de inferencia unificado, con visualización de la Memoria de Trabajo y Módulo de Explicación (*Explainability*).
 
 ---
 
@@ -10,9 +10,9 @@
 
 1. **Clase Magistral de Mitchell Blancas:** [Sistema experto y SBC con Experta en Python](https://youtu.be/wZz7ZKaEyGQ).
    * Muestra cómo capturar los inputs del usuario, poblar la memoria de trabajo y mostrar las decisiones al usuario final.
-2. **Guía Teórica de CLIPS (Universidad de Jaén):** [`documentos_referencia/clips_tutorial_ujaen.txt`](../documentos_referencia/clips_tutorial_ujaen.txt).
+2. **Guía Teórica de CLIPS (Universidad de Jaén):** [`docs/referencia/clips_tutorial_ujaen.txt`](../referencia/clips_tutorial_ujaen.txt).
    * Emulación conceptual de las directivas de trazabilidad: `(watch facts)`, `(watch rules)` y visualización de la `(agenda)`.
-3. **Estructura Base del Frontend ya Creada:** [`frontend/app.py`](../frontend/app.py).
+3. **Estructura Base del Frontend ya Creada:** [`frontend/app.py`](../../frontend/app.py).
 
 ---
 

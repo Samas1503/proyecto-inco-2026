@@ -1,10 +1,12 @@
 # 03 – Base de Reglas de Producción
 
-La base contiene **30 reglas** organizadas en cinco módulos. La implementación completa está en:
+La base contiene **30 reglas** organizadas en cinco módulos. La implementación completa está en el paquete `motor_sbc` (`backend/motor_sbc/`):
 
-* `implementacion/reglas_modulos_a_b.py` → R1–R18, clase `MotorModulosAB`;
-* `implementacion/reglas_modulos_c_d_e.py` → R19–R30, clase `MotorModulosCDE`;
-* `implementacion/motor_completo.py` → integración en `MotorCompleto`.
+* `reglas_modulos_a_b.py` → R1–R18, clase `MotorModulosAB`;
+* `reglas_modulos_c_d_e.py` → R19–R30, clase `MotorModulosCDE`;
+* `motor_completo.py` → integración en `MotorCompleto`.
+
+La tabla formal equivalente en código (`REGLAS_FORMAL`, usada por los grafos de inferencia) está en `grafos.py` — ver [doc 09](09_grafos_de_inferencia.md).
 
 ## Módulo A – Predicción de demanda y menú
 
@@ -55,7 +57,7 @@ La conclusión `AW` de R22 es una decisión de implementación documentada en el
 | R26 | `BC ∧ BD → BE` | Faltante crítico y negocios cercanos abiertos: mandar empleado a comprar. |
 | R27 | `BC ∧ BF ∧ BG → BH` | Faltante crítico, domingo por la tarde y carnicerías cerradas: dar de baja y ofrecer alternativa. |
 
-R27 tiene mayor prioridad que R26, pero no la inhibe lógicamente. En escenarios mixtos ambas pueden dispararse; ver `docs/06`.
+R27 tiene mayor prioridad que R26, pero no la inhibe lógicamente. En escenarios mixtos ambas pueden dispararse; ver [doc 06](06_auditoria_bucles_deadlocks.md).
 
 ## Módulo E – Mermas y ajuste de precios
 

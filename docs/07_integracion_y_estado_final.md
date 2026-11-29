@@ -19,6 +19,26 @@ La sincronización incorporó al repositorio los materiales finales compartidos 
 
 Los archivos `marcos.py` y `reglas_modulos_c_d_e.py` del Drive eran idénticos a los que ya estaban en el repositorio.
 
+### Reorganización del repositorio (hito posterior)
+
+La etapa posterior empaquetó el backend y reorganizó el repo:
+
+* `implementacion/` → `backend/motor_sbc/` como paquete instalable
+  `motor-sbc` (`backend/pyproject.toml`, `pip install -e ./backend`).
+* Nueva fachada `AgenteSBC` (`agente.py`): todos los canales consumen el
+  mismo resultado estructurado JSON-serializable.
+* Nuevos canales: CLI one-shot `sbc` (`cli.py`), REPL `sbc>` (`repl.py`) y
+  API REST (`motor_sbc.api`, extra `pip install -e "./backend[api]"`), que
+  reemplazan a la consola original del informe (`interfaz.py`); el
+  cuestionario de hechos vive en `carga_interactiva.py`.
+* Nuevo módulo `grafos.py`: grafos de inferencia y de decisiones, replay
+  por ciclo y exportación DOT (ver [doc 09](09_grafos_de_inferencia.md)).
+* `test_casos.py` → `backend/tests/`, junto con `test_agente.py`,
+  `test_grafos.py`, `test_api.py` y `test_cli.py`.
+* `specs/` → `docs/especificaciones/`, `documentos_referencia/` →
+  `docs/referencia/`, `GLOSARY.md` → `docs/GLOSARY.md`, cuadernos →
+  `notebooks/`.
+
 ## 2. Cambio de estado respecto de la versión anterior
 
 Antes de la sincronización:
@@ -34,8 +54,10 @@ Estado actual:
 * R1–R30 están implementadas;
 * `MotorCompleto` integra los módulos por herencia múltiple;
 * el módulo de explicación registra trazas estructuradas;
-* la consola y Streamlit ejecutan el motor real;
-* `test_casos.py` valida reproduciblemente los casos formales;
+* `AgenteSBC` es la capa única de consulta: CLI `sbc`, REPL, API REST y
+  Streamlit ejecutan el motor real;
+* `backend/tests/` valida reproduciblemente los casos formales, el agente,
+  los grafos, la API y la CLI/REPL;
 * la documentación refleja el comportamiento real, incluidas las deducciones adicionales del Caso 3.
 
 ## 3. Resultados de validación
@@ -43,11 +65,12 @@ Estado actual:
 Comando:
 
 ```bash
-cd implementacion
-python test_casos.py
+cd backend
+python -m unittest discover -s tests -v
 ```
 
-Resultado: **6 pruebas OK**.
+Resultado: **42 pruebas OK** (los 6 tests originales de casos más la
+cobertura de agente, grafos, API y CLI/REPL).
 
 | Caso/prueba | Resultado |
 |---|---|
@@ -92,7 +115,7 @@ También documenta que en el Caso 3 se dispara R1 además de R27 porque el carga
 
 Si una fuente histórica difiere del comportamiento implementado, priorizar en este orden:
 
-1. pruebas ejecutables `implementacion/test_casos.py`;
+1. pruebas ejecutables `backend/tests/`;
 2. informe final y documentación `docs/` actualizada;
 3. notebooks reejecutados;
-4. archivos históricos de `documentos_referencia/`.
+4. archivos históricos de `docs/referencia/`.

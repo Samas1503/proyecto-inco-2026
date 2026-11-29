@@ -1,6 +1,6 @@
 # Documentos de referencia y procedencia
 
-Este directorio conserva las fuentes de educción, formalización y análisis del Trabajo de Campo.
+Este directorio conserva las fuentes de educción, formalización y análisis del Trabajo de Campo (antes `documentos_referencia/`, en la raíz del repositorio).
 
 ## Fuentes originales
 
@@ -22,8 +22,8 @@ Este directorio conserva las fuentes de educción, formalización y análisis de
 
 `formalizacion_logica.txt` se conserva como fuente histórica. Contiene erratas de rotulación en las conclusiones narrativas de los Casos 2 y 3. La versión corregida y verificada está en:
 
-* `docs/03_base_de_reglas.md`;
-* `docs/04_casos_de_uso_y_trazabilidad.md`;
+* [`docs/03_base_de_reglas.md`](../03_base_de_reglas.md);
+* [`docs/04_casos_de_uso_y_trazabilidad.md`](../04_casos_de_uso_y_trazabilidad.md);
 * secciones 5 y 6 del informe final extraído.
 
-En caso de discrepancia, priorizar el informe final y las pruebas ejecutables `implementacion/test_casos.py`.
+En caso de discrepancia, priorizar el informe final y las pruebas ejecutables `backend/tests/test_casos.py`.

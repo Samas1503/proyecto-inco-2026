@@ -10,11 +10,11 @@
 
 1. **Clase Magistral de Mitchell Blancas:** [Sistema experto y SBC con Experta en Python](https://youtu.be/wZz7ZKaEyGQ).
    * Uso del decorador `@Rule`, captura de hechos con `AS` (`AS.f << Fact(...)`), emparejamiento con `MATCH`, aserción secuencial con `self.declare(...)`.
-2. **Guía Teórica de CLIPS (Universidad de Jaén):** [`documentos_referencia/clips_tutorial_ujaen.txt`](../documentos_referencia/clips_tutorial_ujaen.txt).
+2. **Guía Teórica de CLIPS (Universidad de Jaén):** [`docs/referencia/clips_tutorial_ujaen.txt`](../referencia/clips_tutorial_ujaen.txt).
    * Estructura de producción LHS $\implies$ RHS.
    * Regla de oro: No invocar reglas directamente; usar **hechos intermedios** para encadenamiento hacia adelante conducido por datos.
    * Prevención de bucles infinitos mediante patrones de no-existencia (`NOT`).
-3. **Módulo Base de Hechos:** [`implementacion/marcos.py`](../implementacion/marcos.py).
+3. **Módulo Base de Hechos:** [`backend/motor_sbc/marcos.py`](../../backend/motor_sbc/marcos.py).
    * Contiene los marcos: `Contexto`, `Cliente`, `Insumo`, `Proveedor`, `Operacion` y `HechoSimbolico`.
 
 ---

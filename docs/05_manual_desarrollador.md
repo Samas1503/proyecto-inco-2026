@@ -2,95 +2,132 @@
 
 ## 1. Requisitos
 
-* Python 3.8 o superior; el informe final fue probado en Python 3.12.
-* `experta==1.9.4`.
-* `frozendict==1.2` exactamente.
+* Python 3.9 o superior (el informe final fue probado en Python 3.12; el
+  paquete declara `requires-python >=3.9`).
+* `experta==1.9.4` y `frozendict==1.2` exactamente — se instalan solas como
+  dependencias del paquete.
 * `streamlit>=1.28.0` solo para la interfaz web.
+* `fastapi>=0.110` y `uvicorn>=0.29` solo para la API REST.
 
-Instalación completa:
+Instalación del backend (motor + CLI `sbc`):
 
 ```bash
-pip install -r frontend/requirements.txt
+pip install -e ./backend
 ```
 
-Instalación mínima de consola:
+Instalación completa del proyecto (backend editable + Streamlit):
 
 ```bash
-pip install frozendict==1.2 experta==1.9.4
+pip install -r requirements.txt
+```
+
+Extra de API REST:
+
+```bash
+pip install -e "./backend[api]"
 ```
 
 No usar `frozendict>=2.x`: Experta 1.9.4 declara la dependencia exacta `frozendict==1.2` y no es compatible con la línea 2.x.
 
 ## 2. Parche de compatibilidad Python 3.10+
 
-`experta` depende de nombres retirados de `collections` en Python 3.10+. `marcos.py` aplica el parche antes de importar Experta. Por eso el orden correcto es:
+`experta` depende de nombres retirados de `collections` en Python 3.10+. `motor_sbc.marcos` aplica el parche antes de importar Experta. Como `backend/motor_sbc/__init__.py` importa `marcos` primero, basta con:
 
 ```python
-import marcos
-import experta  # o módulos que lo importen indirectamente
+import motor_sbc          # el parche ya quedó aplicado
+# o directamente:
+from motor_sbc import AgenteSBC
 ```
-
-Las interfaces y el motor ya importan `marcos.py` primero.
 
 ## 3. Ejecución por consola
 
-```bash
-cd implementacion
-python interfaz.py
-```
-
-Opciones del menú:
-
-| Opción | Acción |
-|---|---|
-| 1 | Ejecutar Caso 1: clima frío y público familiar. |
-| 2 | Ejecutar Caso 2: quincena, sol y grupos grandes. |
-| 3 | Ejecutar Caso 3: crisis de abastecimiento un domingo por la tarde. |
-| 4 | Ingresar hechos del día mediante preguntas. |
-| 5 | Activar/desactivar detalle técnico. |
-| 0 | Salir. |
-
-Ejecución directa:
+El paquete instala el comando `sbc`. Sin argumentos abre el REPL; con flags
+ejecuta una consulta one-shot:
 
 ```bash
-python interfaz.py --caso 1
-python interfaz.py --caso 2
-python interfaz.py --caso 3
-python interfaz.py --caso 1 --detalle
+sbc                          # REPL interactivo sbc>
+sbc --caso 1                 # caso formal 1 (también 2 y 3)
+sbc --hechos frio,familia    # hechos por código o alias
+sbc --interactivo            # carga guiada por preguntas
+sbc --caso 1 --json          # salida JSON para scripting
+sbc --caso 1 --grafo c1.dot  # exporta inferencia (+ .decisiones.dot)
+sbc --caso 1 --detalle       # agrega etiqueta interna y forma lógica
 ```
 
-## 4. Ejecución web
+Referencia completa de flags, comandos del REPL y ejemplos:
+[doc 08 – Manual del agente](08_manual_del_agente.md).
+
+## 4. Ejecución web y API
+
+Frontend Streamlit:
 
 ```bash
 streamlit run frontend/app.py
 ```
 
-La interfaz web permite:
+La interfaz web ofrece dos modos: ejecutar los casos formales o cargar un
+escenario personalizado desde un formulario. Muestra las reglas disparadas
+con premisa y forma lógica, identifica alertas R27/R28, renderiza los grafos
+de inferencia y decisiones (replay por ciclo con Graphviz y, si está
+instalado `streamlit-agraph`, vista interactiva navegable) y permite descargar
+el resultado completo en JSON. `streamlit-agraph` es opcional: sin él la app
+usa solo el render estático; se instala con `pip install -r
+frontend/requirements.txt`.
 
-* ejecutar los casos formales;
-* cargar un escenario personalizado;
-* ver reglas disparadas con premisa y forma lógica;
-* identificar alertas R27/R28;
-* exportar la traza en JSON;
-* inspeccionar la salida técnica capturada del motor.
+API REST (requiere el extra `api`):
+
+```bash
+uvicorn motor_sbc.api:app --port 8000
+```
+
+Endpoints: `GET /salud`, `POST /consultar`, `POST /caso/{n}`, `GET /reglas`,
+`GET /reglas/{n}`, `GET /proposiciones`, `GET /casos`. Swagger en `/docs`.
+Las consultas se serializan con un lock por el estado global del motor —
+detalle en [doc 08](08_manual_del_agente.md#4-api-rest).
 
 ## 5. Pruebas
 
 ```bash
-cd implementacion
-python test_casos.py
+cd backend
+python -m unittest discover -s tests -v
 ```
 
-Salida esperada: seis pruebas `OK`.
+Salida esperada: **42 pruebas OK** (`test_casos`, `test_agente`,
+`test_grafos`, `test_api`, `test_cli`).
 
-Las pruebas usan redirección de `stdout` para no depender del texto impreso y validan la traza estructurada (`ESTADO.traza`) más la memoria simbólica final.
+| Archivo | Cubre |
+|---|---|
+| `backend/tests/test_casos.py` | Trazas y deducciones de los casos formales, cadena de la carne, anti-duplicación, cobertura R1–R30. |
+| `backend/tests/test_agente.py` | Contrato de `AgenteSBC`: casos, aliases, acumulación/reinicio, serialización JSON, `explicar_regla`. |
+| `backend/tests/test_grafos.py` | Tabla `REGLAS_FORMAL`, grafos de inferencia/decisiones, replay y consistencia tabla↔motor. |
+| `backend/tests/test_api.py` | Endpoints de la API REST (vía `TestClient`). |
+| `backend/tests/test_cli.py` | CLI one-shot (flags, `--json` puro, exportación de grafos) y REPL (replay, memoria, `porque`, EOF). |
+
+Las pruebas usan redirección de `stdout` para no depender del texto impreso
+y validan la traza estructurada (`ESTADO.traza`) más la memoria simbólica
+final.
 
 ## 6. Uso programático correcto
 
+La vía recomendada es la fachada `AgenteSBC` (ver [doc 08](08_manual_del_agente.md#5-uso-como-librería-python)):
+
 ```python
-from marcos import cargar_caso_1
-from motor_completo import MotorCompleto
-from explicacion import reiniciar, resumen
+from motor_sbc import AgenteSBC
+
+agente = AgenteSBC()
+agente.cargar_caso(1)
+resultado = agente.consultar()      # dict serializable a JSON
+
+print(resultado["reglas_disparadas"])   # [5, 6, 10]
+print(resultado["deducidas"])           # ['N', 'O', 'P', 'X']
+```
+
+Uso directo del motor (nivel bajo, cuando se necesita la memoria de Experta):
+
+```python
+from motor_sbc.marcos import cargar_caso_1
+from motor_sbc.motor_completo import MotorCompleto
+from motor_sbc.explicacion import reiniciar, resumen
 
 motor = MotorCompleto()
 motor.reset()
@@ -108,30 +145,24 @@ Detalles importantes:
 * `cargar_caso_N()` devuelve una lista de hechos; no la declara automáticamente.
 * `reiniciar()` limpia la traza de explicación.
 * `steps=500` es un tope de seguridad para detectar bucles en reglas futuras.
+* `AgenteSBC` nunca imprime: la explicación se consume estructurada desde
+  `resultado["traza"]`.
 
-## 7. Ejecución en Google Colab
+## 7. Notebooks históricos (Google Colab)
 
-1. Subir los seis módulos `.py` a una carpeta de Drive o al entorno de Colab.
-2. Ejecutar la primera celda del cuaderno principal para instalar dependencias y aplicar compatibilidad.
-3. Verificar que estén presentes:
-   * `marcos.py`;
-   * `reglas_modulos_a_b.py`;
-   * `reglas_modulos_c_d_e.py`;
-   * `explicacion.py`;
-   * `motor_completo.py`;
-   * `interfaz.py`.
-4. Ejecutar:
+`notebooks/` conserva los tres cuadernos del desarrollo original en Colab:
 
-```python
-import interfaz
-interfaz.menu()
-```
+* `IC2026 - Trabajo de Campo - G2.ipynb` — cuaderno principal unificado;
+* `main.ipynb` — alias del cuaderno principal;
+* `Punto2_Arquitecto_Base_Hechos.ipynb` — snapshot histórico del Punto 2.
 
-Si se modifica un `.py` en Drive, reiniciar el entorno de ejecución para evitar módulos cacheados.
+Son material de época: la fuente de verdad actual es el paquete
+`backend/motor_sbc`. Si se reejecutan, subir los módulos del paquete al
+entorno de Colab e instalar `experta==1.9.4` + `frozendict==1.2`.
 
 ## 8. Mantenimiento: agregar una regla
 
-1. Agregar la proposición a `DICCIONARIO_PROPOSICIONES` en `marcos.py`.
+1. Agregar la proposición a `DICCIONARIO_PROPOSICIONES` en `backend/motor_sbc/marcos.py`.
 2. Implementar la regla en el módulo correspondiente con nombre `rNN_descripcion`.
 3. Aceptar marco y proposición cuando corresponda.
 4. Agregar guarda `NOT` sobre la conclusión.
@@ -139,7 +170,7 @@ Si se modifica un `.py` en Drive, reiniciar el entorno de ejecución para evitar
 6. Registrar la explicación:
 
 ```python
-from explicacion import registrar_explicacion
+from motor_sbc.explicacion import registrar_explicacion
 registrar_explicacion(
     31,
     premisa="...",
@@ -149,19 +180,23 @@ registrar_explicacion(
 )
 ```
 
-7. Agregar una prueba en `test_casos.py`.
+7. Reflejar premisa/conclusiones en `REGLAS_FORMAL` de `backend/motor_sbc/grafos.py` para que el grafo la represente correctamente.
+8. Agregar una prueba en `backend/tests/test_casos.py`.
 
 ## 9. Problemas frecuentes
 
 | Síntoma | Causa probable | Solución |
 |---|---|---|
-| `AttributeError: module 'collections' has no attribute 'Mapping'` | Experta importada antes del parche | Importar `marcos.py` primero. |
+| `AttributeError: module 'collections' has no attribute 'Mapping'` | Experta importada antes del parche | Importar `motor_sbc` (o `motor_sbc.marcos`) primero. |
 | Conflicto de dependencias con `frozendict` | Instalada línea 2.x | `pip install frozendict==1.2 experta==1.9.4`. |
-| `FileNotFoundError` o aviso de módulo ausente | Falta uno de los seis `.py` | Copiar todos los módulos en la misma carpeta. |
-| “AVISO: no se encontró reglas_modulos_a_b.py” | Motor degradado | Copiar `reglas_modulos_a_b.py`; sin él no hay motor completo. |
+| `ModuleNotFoundError: motor_sbc` | Paquete no instalado en el entorno | `pip install -e ./backend` desde la raíz del repo. |
+| `sbc: command not found` | Instalación no editable o entorno equivocado | Verificar `pip show motor-sbc`; reinstalar con `-e`. |
+| `POST /consultar` devuelve 422 | Lista `hechos` vacía | Enviar al menos un código o alias. |
+| `--grafo x.png` genera `.dot` en vez de PNG | Falta el binario Graphviz del sistema | `apt install graphviz` / `brew install graphviz`. |
+| “AVISO: no se encontró reglas_modulos_a_b” | Motor degradado | Falta `reglas_modulos_a_b.py` en el paquete; sin él no hay motor completo. |
 | Tope de 500 disparos alcanzado | Posible bucle | Revisar guardas `NOT` y conclusiones repetidas. |
 | Cambios en Colab no se reflejan | Módulos cacheados | Reiniciar entorno de ejecución. |
 
 ## 10. Fallback sin Experta
 
-`marcos.py` incluye clases compatibles mínimas para inspección estructural cuando Experta no está instalada. Ese fallback **no debe interpretarse como validación inferencial**. Para validar el sistema usar siempre las dependencias reales y `test_casos.py`.
+`backend/motor_sbc/marcos.py` incluye clases compatibles mínimas para inspección estructural cuando Experta no está instalada. Ese fallback **no debe interpretarse como validación inferencial**. Para validar el sistema usar siempre las dependencias reales y `backend/tests/test_casos.py`.

@@ -35,49 +35,74 @@ Esto permitió trabajar en paralelo la formalización proposicional y el modelo 
 
 ## 4. Arquitectura de archivos
 
+El backend es el paquete instalable `motor-sbc` (`backend/pyproject.toml`).
+Todos los canales consumen la misma fachada, `AgenteSBC`:
+
 ```text
 ┌──────────────────────────────────────────────────────────────┐
-│ Interfaces                                                   │
-│  implementacion/interfaz.py     consola                      │
-│  frontend/app.py                Streamlit                    │
+│ Canales / interfaces                                         │
+│  sbc                    CLI one-shot (motor_sbc.cli)         │
+│  sbc>                   REPL (motor_sbc.repl)                │
+│  uvicorn ... :8000      API REST (motor_sbc.api, FastAPI)    │
+│  streamlit run          frontend/app.py                      │
 └───────────────────────┬──────────────────────────────────────┘
-                        │ construyen/declaran hechos
+                        │ cargan hechos / casos, consultan
 ┌───────────────────────▼──────────────────────────────────────┐
-│ Motor unificado                                              │
-│  implementacion/motor_completo.py                            │
-│  class MotorCompleto(MotorModulosCDE, MotorModulosAB)        │
+│ Fachada del agente                                           │
+│  backend/motor_sbc/agente.py                                 │
+│  class AgenteSBC → dict JSON: iniciales, deducidas, traza,   │
+│  reglas_disparadas, alertas, grafos                          │
 └───────────────┬───────────────────────────────┬──────────────┘
-                │                               │
+                │ reset/declare/run             │ arma grafos
 ┌───────────────▼───────────────┐   ┌───────────▼──────────────┐
-│ reglas_modulos_a_b.py         │   │ reglas_modulos_c_d_e.py  │
-│ R1–R18                        │   │ R19–R30                  │
-│ demanda, compras, proveedores │   │ stock, crisis, mermas    │
-└───────────────┬───────────────┘   └───────────┬──────────────┘
-                └───────────────┬───────────────┘
-┌───────────────────────────────▼──────────────────────────────┐
-│ marcos.py                                                    │
-│ diccionario A–BN, marcos, aliases, cargadores WM0, parche    │
-└───────────────────────────────┬──────────────────────────────┘
+│ Motor unificado               │   │ grafos.py                │
+│ motor_completo.py             │   │ inferencia + decisiones, │
+│ MotorCompleto(CDE, AB)        │   │ replay hasta_ciclo, DOT  │
+└───────┬───────────────┬───────┘   └──────────────────────────┘
+        │               │
+┌───────▼───────┐   ┌───▼──────────────────┐
+│ reglas_       │   │ reglas_modulos_      │
+│ modulos_a_b   │   │ c_d_e.py             │
+│ R1–R18        │   │ R19–R30              │
+│ demanda,      │   │ stock, crisis,       │
+│ compras, prov.│   │ mermas               │
+└───────┬───────┘   └───┬──────────────────┘
+        └───────┬───────┘
+┌───────────────▼──────────────────────────────┐
+│ marcos.py                                    │
+│ diccionario A–BN, marcos, aliases,           │
+│ cargadores WM0, parche collections 3.10+     │
+└───────────────────────────────┬──────────────┘
                                 │ instrumenta reglas
-┌───────────────────────────────▼──────────────────────────────┐
-│ explicacion.py                                               │
-│ catálogo de premisas/conclusiones, traza, resumen, alertas   │
-└──────────────────────────────────────────────────────────────┘
+┌───────────────────────────────▼──────────────┐
+│ explicacion.py                               │
+│ catálogo premisa/conclusión, ESTADO.traza,   │
+│ resumen, alertas R27/R28                     │
+└──────────────────────────────────────────────┘
+
+Apoyo: carga_interactiva.py (cuestionario de hechos del día → marcos +
+simbólicos), consumido por --interactivo y el comando interactivo del REPL.
 ```
 
 ## 5. Ciclo de ejecución
 
-1. La interfaz construye hechos de marco y/o proposiciones.
+`AgenteSBC` encapsula la secuencia completa; internamente:
+
+1. El canal carga hechos: `cargar_caso(n)` usa los loaders de `marcos.py`
+   (marcos + simbólicos); `cargar_hechos(...)` declara `HechoSimbolico` por
+   código o alias; `cargar_marcos(...)` declara hechos ya construidos.
 2. `MotorCompleto.reset()` limpia memoria y agenda.
 3. `explicacion.reiniciar()` limpia la traza de explicación.
-4. La interfaz declara los hechos con `motor.declare(...)`.
+4. El agente declara los hechos con `motor.declare(...)`.
 5. `motor.run(steps=500)` ejecuta el ciclo de producción:
    * equiparación;
    * formación del conjunto de conflicto;
    * resolución por prioridad/refracción;
    * disparo y aserción de conclusiones.
 6. El módulo de explicación registra cada disparo en `ESTADO.traza`.
-7. La interfaz muestra traza, proposiciones deducidas y memoria final.
+7. `consultar()` empaqueta el resultado: memoria, deducidas, traza,
+   reglas disparadas, alertas y los grafos de inferencia y decisiones.
+8. El canal formatea la salida (consola, JSON, HTTP o Streamlit).
 
 El tope `steps=500` es una protección operativa ante bucles accidentales introducidos por reglas futuras.
 
@@ -102,15 +127,33 @@ La guarda es necesaria porque una misma premisa puede existir como marco y como 
 
 La explicación es estática: el catálogo se mantiene manualmente en paralelo a las reglas.
 
-## 8. Interfaces
+## 8. Canales de acceso
 
-### Consola
+Todos los canales consumen `AgenteSBC` y reciben el mismo resultado
+estructurado (ver [doc 08 – Manual del agente](08_manual_del_agente.md)):
 
-`implementacion/interfaz.py` ofrece menú, ejecución directa por `--caso N` y carga interactiva mediante preguntas. Es la interfaz documentada en el informe final.
+### CLI y REPL
+
+`sbc` (`motor_sbc.cli`) ejecuta una consulta one-shot (`--caso`, `--hechos`,
+`--interactivo`, `--json`, `--paso-a-paso`, `--grafo`, `--grafo-decisiones`,
+`--detalle`) o abre el REPL `sbc>` (`motor_sbc.repl`) sin argumentos.
+`--json` devuelve el resultado completo serializable, pensado para
+scripting y orquestadores.
+
+### API REST
+
+`motor_sbc.api` expone el motor por FastAPI (`uvicorn motor_sbc.api:app`)
+con endpoints de consulta (`POST /consultar`, `POST /caso/{n}`) y de
+conocimiento (`GET /reglas`, `/reglas/{n}`, `/proposiciones`, `/casos`).
+Las consultas se serializan con un lock por el estado global de la traza.
 
 ### Streamlit
 
-`frontend/app.py` expone los casos formales y un formulario personalizado. Ejecuta el motor real y consume `ESTADO.traza`; no reproduce decisiones con condicionales propios.
+`frontend/app.py` expone los casos formales y un formulario personalizado,
+con visualización de los grafos de inferencia y decisiones (replay por ciclo
+y vista interactiva opcional con `streamlit-agraph`) y descarga del resultado
+en JSON. Ejecuta el motor real a través de la fachada; no reproduce
+decisiones con condicionales propios.
 
 ## 9. Límites arquitectónicos actuales
 
@@ -118,4 +161,4 @@ La explicación es estática: el catálogo se mantiene manualmente en paralelo a
 * No hay conciliación entre comandas y stock físico.
 * Las acciones deducidas son principalmente proposiciones simbólicas, no instancias completas de un marco de decisión.
 * Las clases de marcos documentan ranuras pero no validan valores con `Field`.
-* R26/R27 puede producir un conflicto conceptual en escenarios mixtos; ver `docs/06`.
+* R26/R27 puede producir un conflicto conceptual en escenarios mixtos; ver [doc 06](06_auditoria_bucles_deadlocks.md).

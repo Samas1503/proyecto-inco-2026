@@ -55,7 +55,7 @@
 
 ## 3. Diccionario Canónico de las 66 Proposiciones (A – BN)
 
-A continuación se detalla la semántica formal de cada una de las 66 proposiciones diseñadas en la Actividad 4 y codificadas en `implementacion/marcos.py`:
+A continuación se detalla la semántica formal de cada una de las 66 proposiciones diseñadas en la Actividad 4 y codificadas en `backend/motor_sbc/marcos.py`:
 
 | Código | Significado / Descripción Formal | Categoría | Ranura Asociada | Valor Formal |
 |:---:|---|:---:|---|:---:|
@@ -187,11 +187,24 @@ Puente híbrido para emparejar directamente las letras formales del diccionario:
 
 ## 5. Términos de implementación del motor integrado
 
+Todos los archivos citados están en `backend/motor_sbc/` salvo que se indique lo contrario.
+
+* **`motor-sbc` / `motor_sbc`:** Nombre del paquete instalable del backend (`backend/pyproject.toml`, `pip install -e ./backend`) y del paquete Python que contiene el motor, la fachada y los canales.
+* **`AgenteSBC`:** Fachada única de consulta del motor (`agente.py`). Centraliza carga de hechos (casos, códigos, aliases, marcos), ejecución y empaquetado del resultado como dict serializable a JSON (iniciales, deducidas, traza, reglas disparadas, alertas, grafos). La usan la CLI, el REPL, la API REST y el frontend.
 * **`MotorModulosAB`:** Clase de Experta definida en `reglas_modulos_a_b.py` que contiene las reglas R1–R18 de demanda, menú, compras y proveedores.
 * **`MotorModulosCDE`:** Clase de Experta definida en `reglas_modulos_c_d_e.py` que contiene las reglas R19–R30 de almacenamiento, crisis, mermas y precios.
-* **`MotorCompleto`:** Clase unificada definida en `motor_completo.py` mediante herencia múltiple de los motores parciales. Es la clase que deben usar las interfaces y las pruebas.
+* **`MotorCompleto`:** Clase unificada definida en `motor_completo.py` mediante herencia múltiple de los motores parciales. Es la clase de motor que ejecuta la inferencia.
+* **CLI (*Command-Line Interface*):** Comando de consola `sbc` instalado por el paquete (`cli.py`). Ejecuta consultas one-shot (`--caso`, `--hechos`, `--interactivo`, `--json`, `--paso-a-paso`, `--grafo`, `--grafo-decisiones`, `--detalle`); sin argumentos abre el REPL (`repl.py`).
+* **REPL (*Read-Eval-Print Loop*):** Sesión interactiva `sbc>` con estado: los hechos se acumulan (`hechos`, `caso`, `interactivo`) hasta ejecutar `consultar`; ofrece `paso` (replay), `grafo`, `decisiones`, `memoria`, `porque`, `limpiar`, `ayuda`, `salir`.
+* **API REST:** Canal HTTP del paquete (`api.py`, FastAPI + Uvicorn, extra `motor-sbc[api]`). Expone `GET /salud`, `POST /consultar`, `POST /caso/{n}`, `GET /reglas`, `GET /reglas/{n}`, `GET /proposiciones` y `GET /casos`. Serializa las consultas con un lock por el estado global de la traza.
+* **Alias de proposición:** Entrada en lenguaje casi natural (`"frio"`, `"familia"`, `"quiebre"`) que `AgenteSBC` resuelve a un código formal (`ALIASES` en `agente.py`); se normaliza a minúsculas sin tildes.
+* **Grafo de inferencia:** Representación cronológica de la traza de una consulta (`grafos.py`): nodos `inicial`, `regla`, `deducida` y `accion` con aristas `premisa`/`or`/`conclusion` por ciclo.
+* **Grafo de decisiones:** Subgrafo de justificación que conserva solo los nodos en caminos causales hacia proposiciones de categoría `Accion` (BFS hacia atrás desde las acciones).
+* **Replay (paso a paso):** Reproducción de la inferencia ciclo a ciclo recortando el grafo con `a_dot(grafo, hasta_ciclo=N)`; los nodos del ciclo actual se resaltan. Base de `--paso-a-paso` y del comando `paso`.
+* **DOT / Graphviz:** Lenguaje de descripción de grafos al que exporta `a_dot()`. Render a PNG/SVG requiere el binario `dot` del sistema; sin él se exporta igualmente el `.dot`.
+* **Consola histórica:** Interfaz original del informe (`interfaz.py`, menú numerado + `--caso`/`--detalle`). Fue reemplazada por la CLI `sbc` (`cli.py`) y el REPL `sbc>` (`repl.py`); el cuestionario que usaba sobrevive en `carga_interactiva.py`.
 * **Instrumentación de reglas:** Técnica usada por `explicacion.py` para envolver las funciones decoradas con `@Rule` sin modificar los módulos de reglas. Permite registrar premisa, conclusión y forma lógica cada vez que una regla se dispara.
-* **`ESTADO.traza`:** Lista estructurada del módulo de explicación donde se acumulan las decisiones disparadas durante una consulta. Es la fuente usada por el resumen de consola y por Streamlit.
+* **`ESTADO.traza`:** Lista estructurada del módulo de explicación donde se acumulan las decisiones disparadas durante una consulta. Es la fuente de `AgenteSBC.consultar()`, de los grafos, del resumen de consola y de Streamlit.
 * **Refracción:** Propiedad del motor de producción por la cual una misma instanciación de regla no se dispara repetidamente con los mismos hechos. En este proyecto se complementa con guardas `NOT` porque la evidencia puede existir en formato marco y proposicional simultáneamente.
 * **Guarda `NOT` sobre conclusión:** Condición implementada en cada regla para impedir duplicados; por ejemplo, R5 solo se activa si todavía no existe `HechoSimbolico(codigo="N")`.
 * **Tope de 500 disparos:** Límite operativo usado en `motor.run(steps=500)` para detectar bucles accidentales en extensiones futuras.
