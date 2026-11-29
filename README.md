@@ -2,11 +2,14 @@
 ### Trabajo de Campo – Inteligencia del Conocimiento (InCo 2026)
 **Facultad de Ingeniería – Universidad Nacional de Jujuy (FI-UNJu)**
 
-[![Python 3.9+](https://img.shields.io/badge/python-3.9%20%7C%203.10%20%7C%203.12-blue.svg)](https://www.python.org/)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%20%7C%203.12-blue.svg)](https://www.python.org/)
 [![Experta](https://img.shields.io/badge/engine-Experta%201.9.4%20(Rete)-orange.svg)](https://github.com/nilp0inter/experta)
-[![Streamlit](https://img.shields.io/badge/frontend-Streamlit-red.svg)](https://streamlit.io/)
 [![FastAPI](https://img.shields.io/badge/api-FastAPI-teal.svg)](https://fastapi.tiangolo.com/)
-[![Google Colab](https://img.shields.io/badge/Colab-Open%20Notebook-yellow.svg)](https://colab.research.google.com/github/Samas1503/proyecto-inco-2026/blob/main/docs/notebooks/IC2026%20-%20Trabajo%20de%20Campo%20-%20G2.ipynb)
+[![React](https://img.shields.io/badge/dashboard-React%2018%20%2B%20Vite-61dafb.svg)](https://react.dev/)
+[![Tests](https://img.shields.io/badge/tests-113%20OK-brightgreen.svg)](backend/tests/)
+[![Deploy](https://img.shields.io/badge/deploy-Vercel%20%2B%20Neon-black.svg)](docs/10_despliegue_vercel_neon.md)
+
+**Producción:** 🌐 [Dashboard](https://sbc-frontend-chi.vercel.app) · ⚙️ [API](https://sbc-backend-phi.vercel.app/salud) · 📖 [Swagger](https://sbc-backend-phi.vercel.app/docs)
 
 ---
 
@@ -20,165 +23,249 @@
 
 ---
 
-## 📌 Resumen del dominio y del sistema
+## 📌 Qué es
 
-En un restaurante, decidir compras y stock no es solo un cálculo de entradas y salidas. Un faltante crítico interrumpe el servicio; un exceso de perecederos genera mermas. Este **Sistema Basado en Conocimiento (SBC)** implementa las heurísticas educcionadas de la encargada gastronómica para asistir decisiones operativas del día.
+Un **Sistema Basado en Conocimiento (SBC)** que asiste las decisiones operativas
+diarias de un restaurante — compras, menú, almacenamiento, crisis de stock,
+mermas y precios — implementando las heurísticas educcionadas de la encargada
+gastronómica en dos entrevistas de trabajo de campo.
 
-El sistema está implementado y verificado con:
+En una frase: **le contás al sistema cómo viene el día (en español, por chat,
+CLI o formulario) y te devuelve recomendaciones accionables con la traza
+completa de qué reglas las produjeron y por qué.**
 
-* **encadenamiento hacia adelante** sobre el motor **Experta** (red Rete);
-* representación híbrida con **marcos de Minsky** y **66 proposiciones simbólicas** `A–BN`;
-* **30 reglas de producción** distribuidas en cinco módulos:
-  * **A:** predicción de demanda y menú, R1–R11;
-  * **B:** compras y proveedores, R12–R18;
-  * **C:** almacenamiento y conservación, R19–R25;
-  * **D:** crisis operativas, R26–R27;
-  * **E:** mermas y ajuste de precios, R28–R30;
-* **guardas `NOT`** contra disparos repetidos y prioridades (`salience`) para resolución de conflictos;
-* **módulo de explicación** que registra premisa, conclusión, forma lógica y proposiciones deducidas;
-* **`AgenteSBC`**, fachada única que consumen la CLI `sbc`, el REPL, la API REST y Streamlit;
-* **grafos de inferencia y de decisiones** exportables a DOT/PNG con replay ciclo a ciclo.
+* **Motor:** Python + [Experta](https://github.com/nilp0inter/experta) (red Rete),
+  encadenamiento hacia adelante, 30 reglas en 5 módulos sobre 66 proposiciones
+  simbólicas `A–BN` con representación híbrida marcos de Minsky + proposiciones.
+* **Interfaces:** CLI `sbc` + REPL, API REST FastAPI, dashboard React
+  (desplegado en Vercel), copia local servible con Python puro y ejecutable
+  de escritorio autocontenido.
+* **Aprendizaje por uso:** cada consulta se persiste (SQLite local / Neon
+  Postgres en producción), el usuario reporta si la recomendación funcionó y
+  el sistema calcula una **certeza empírica por regla** (suavizado de Laplace).
+* **Constructor de reglas:** el usuario crea reglas nuevas desde la UI; un
+  validador las contrasta con la base formal (análisis estático + **simulación
+  de impacto sobre 490 escenarios**) y las reglas aceptadas **se ejecutan de
+  verdad** en una post-cadena de punto fijo junto al motor.
 
----
+## 🏗️ Arquitectura
 
-## 🚀 Ejecución rápida
+```mermaid
+flowchart TB
+    subgraph Canales["Canales de acceso"]
+        CLI["CLI sbc / REPL sbc>"]
+        WEB["Dashboard React<br/>(web/ → Vercel)"]
+        LOC["Copia local Python<br/>(frontend/ + ejecutable)"]
+        EXT["Clientes HTTP"]
+    end
 
-### Instalación (3 comandos)
+    subgraph Backend["backend/motor_sbc — paquete motor-sbc"]
+        API["api.py<br/>FastAPI REST"]
+        AG["agente.py<br/>AgenteSBC (fachada única)"]
+        NL["lenguaje.py<br/>parser NL determinista"]
+        MC["motor_completo.py<br/>MotorCompleto (Experta/Rete)"]
+        EX["explicacion.py<br/>traza + catálogo"]
+        GR["grafos.py<br/>inferencia + decisiones"]
+        PR["preguntas.py<br/>cadenas casi completas"]
+        AN["analisis.py<br/>validación + simulación"]
+        HI["historial.py<br/>consultas, feedback, reglas custom"]
+        MA["marcos.py<br/>marcos + diccionario A–BN"]
+    end
+
+    DB[("SQLite local /<br/>Neon Postgres")]
+
+    CLI --> AG
+    WEB --> API
+    LOC --> API
+    EXT --> API
+    API --> AG
+    AG --> NL
+    AG --> MC
+    MC --> MA
+    MC --> EX
+    AG --> GR
+    AG --> PR
+    AG --> HI
+    API --> AN
+    AN --> HI
+    HI --> DB
+```
+
+Todos los canales consumen la misma fachada `AgenteSBC` y reciben el mismo
+resultado estructurado (JSON): hechos iniciales, deducciones, traza paso a paso,
+alertas, preguntas sugeridas, certezas empíricas y grafos de inferencia.
+
+## 🚀 Quickstart
 
 ```bash
 git clone https://github.com/Samas1503/proyecto-inco-2026.git
 cd proyecto-inco-2026
-pip install -r requirements.txt        # backend editable (-e ./backend) + streamlit
+pip install -e ./backend          # motor + CLI `sbc` (deps: experta, fastapi, uvicorn, psycopg)
 ```
-
-`requirements.txt` instala el paquete `motor-sbc` en modo editable (fija `experta==1.9.4` y `frozendict==1.2`) más Streamlit. Para instalar solo el motor: `pip install -e ./backend`.
 
 ### CLI y REPL
 
 ```bash
-sbc                          # REPL interactivo sbc> (sin args)
-sbc --texto "hace frío y vienen familias"   # consulta en lenguaje natural
-sbc --caso 1                 # caso formal 1
-sbc --hechos frio,familia    # hechos por código o alias
-sbc --caso 3 --json          # salida JSON para scripting
-sbc --caso 1 --grafo c1.dot  # exporta inferencia + decisiones (.dot)
-```
-
-### Interfaz web Streamlit
-
-```bash
-streamlit run frontend/app.py
+sbc                                                # REPL interactivo sbc>
+sbc --texto "hace frío y vienen familias"          # consulta en lenguaje natural
+sbc --caso 1                                       # caso formal 1 (2 y 3 también)
+sbc --hechos quiebre domingo tarde carnicerias cerradas   # por código o alias
+sbc --caso 3 --paso-a-paso                         # inferencia ciclo a ciclo
+sbc --caso 1 --grafo c1.dot                        # exporta grafos (.dot/.png/.svg)
+sbc --caso 1 --json                                # salida JSON para scripting
 ```
 
 ### API REST
 
 ```bash
-pip install -e "./backend[api]"        # extra FastAPI/Uvicorn
-uvicorn motor_sbc.api:app --port 8000  # Swagger en /docs
+uvicorn motor_sbc.api:app --port 8000    # Swagger en http://localhost:8000/docs
+
+curl -X POST http://localhost:8000/consultar \
+     -H 'Content-Type: application/json' \
+     -d '{"texto": "me quedé sin cerveza y hay negocios cercanos abiertos"}'
 ```
+
+Referencia completa de endpoints: [`docs/13_api_rest.md`](docs/13_api_rest.md).
+
+### Dashboard React (desarrollo)
+
+```bash
+cd web && npm install && npm run dev   # http://localhost:5173 (vite proxifca /api → :8000)
+```
+
+### Copia local (sin node, sin pip)
+
+```bash
+python3 frontend/servir.py             # http://localhost:8080 — build estático de web/
+```
+
+`frontend/config.js` elige el backend (por defecto el deploy de producción;
+una línea comentada apunta a `localhost:8000`).
+
+### Ejecutable de escritorio
+
+```bash
+frontend/compilar-ejecutable.sh        # genera binario/sbc-inventarios (PyInstaller --onefile)
+./frontend/binario/sbc-inventarios     # o ./frontend/ejecutar.sh con Python del sistema
+./frontend/instalar-acceso-directo.sh  # acceso directo en el menú de aplicaciones
+```
+
+El tarball `binario/sbc-inventarios-linux-*.tar.gz` es el asset de los GitHub
+Releases: corre sin Python ni repo, y copia su `config.js` editable al lado
+del binario en el primer arranque. Detalle en [`frontend/README.md`](frontend/README.md).
 
 ### Desde Python
 
 ```python
 from motor_sbc import AgenteSBC
 agente = AgenteSBC()
-agente.cargar_caso(1)
+agente.cargar_texto("es quincena, hace calor y vienen grupos grandes")
 resultado = agente.consultar()     # dict JSON: deducidas, traza, grafos...
+print(resultado["deducidas"])      # ['T', 'U', 'V']
 ```
 
-### Pruebas automatizadas
+## 📂 Estructura del monorepo
+
+```text
+├── README.md · requirements.txt · .env.example
+│
+├── backend/                              # motor + API (root dir del deploy backend)
+│   ├── pyproject.toml                    # paquete motor-sbc, script `sbc`
+│   ├── vercel.json · .vercelignore       # routing/empaque de la función serverless
+│   ├── api/index.py                      # shim ASGI → motor_sbc.api:app
+│   │   └── requirements.txt              # deps congeladas de la función
+│   ├── requirements-deploy.txt           # copia canónica de las deps del deploy
+│   ├── motor_sbc/
+│   │   ├── marcos.py                     # marcos, diccionario A–BN, WM0, parche py3.10+
+│   │   ├── reglas_modulos_a_b.py         # R1–R18 (demanda, compras, proveedores)
+│   │   ├── reglas_modulos_c_d_e.py       # R19–R30 (stock, crisis, mermas)
+│   │   ├── motor_completo.py             # MotorCompleto unificado
+│   │   ├── explicacion.py                # catálogo, traza, alertas
+│   │   ├── agente.py                     # AgenteSBC: fachada única + post-cadena custom
+│   │   ├── lenguaje.py                   # parser NL: ~130 frases, negación, implicaciones
+│   │   ├── preguntas.py                  # metarazonamiento: cadenas casi completas
+│   │   ├── analisis.py                   # validación estática + simulación de impacto
+│   │   ├── historial.py                  # SQLite/Postgres: consultas, feedback, reglas custom
+│   │   ├── grafos.py                     # grafos inferencia/decisiones, DOT, REGLAS_FORMAL
+│   │   ├── carga_interactiva.py          # cuestionario de hechos del día
+│   │   ├── api.py · cli.py · repl.py     # canales
+│   │   └── datos/                        # historial.db (SQLite, gitignoreado)
+│   └── tests/                            # 113 tests (casos, agente, grafos, api, cli,
+│                                         #   lenguaje, análisis/reglas custom)
+│
+├── web/                                  # dashboard React 18 + Vite + TS
+│   └── src/ (Chat, Sesiones, Knowledge + ReglaBuilder, Analytics, Tools)
+│
+├── frontend/                             # copia local del build de web/
+│   ├── servir.py · config.js             # servidor python puro + backend configurable
+│   ├── ejecutar.sh · *.desktop           # lanzador de escritorio
+│   └── compilar-ejecutable.sh · binario/ # ejecutable PyInstaller (GitHub Releases)
+│
+└── docs/
+    ├── README.md · GLOSARY.md            # índice maestro + diccionario A–BN
+    ├── 01..13_*.md                       # documentación técnica numerada
+    ├── PRESENTACION.md                   # material de defensa del proyecto
+    ├── notebooks/                        # cuadernos históricos de Colab
+    ├── especificaciones/                 # guías de roles del grupo
+    └── referencia/                       # fuentes de educción e informe final
+```
+
+## 🧪 Tests
 
 ```bash
 cd backend
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests -v     # 113 tests OK (~5 s)
 ```
 
-La suite (42 pruebas) valida:
+| Suite | Cubre |
+|---|---|
+| `test_casos.py` | Trazas y deducciones de los 3 casos formales, cadena de la carne, anti-duplicación, cobertura R1–R30. |
+| `test_agente.py` | Contrato de `AgenteSBC`, aliases, acumulación/reinicio, serialización JSON. |
+| `test_grafos.py` | `REGLAS_FORMAL`, grafos, replay y consistencia tabla↔motor. |
+| `test_api.py` | Endpoints REST vía `TestClient`. |
+| `test_cli.py` | CLI one-shot + REPL (flags, `--json`, grafos, replay, `porque`). |
+| `test_lenguaje.py` | Parser NL: frases, relleno, negación, implicaciones, greedy longest-match. |
+| `test_analisis.py` | Validador de reglas custom: exclusiones/oposiciones, simulación, persistencia, ejecución post-cadena, endpoints. |
 
-* Caso 1: `M,W → N,O,P,X` con orden `R5,R6,R10`;
-* Caso 2: `Q,R,S → T,U,V` con orden `R7,R8,R9`;
-* Caso 3: `BC,BF,BG → BH`, con la deducción adicional `C,D` por R1 porque el contexto es domingo;
-* la cadena de conservación `AU → AV,AW → AX` sin deadlock;
-* ausencia de disparos duplicados en los casos formales;
-* cobertura mínima de activación de las 30 reglas R1–R30;
-* el contrato de `AgenteSBC`, los grafos de inferencia, la API REST y la CLI/REPL.
+## ✨ Features
 
-### Google Colab
+| Feature | Descripción | Dónde |
+|---|---|---|
+| Inferencia explicable | Forward-chaining con traza paso a paso (premisa, conclusión, forma lógica) | todos los canales |
+| Lenguaje natural | Scanner determinista de ~130 frases, tolerante a relleno y negaciones; interpretación transparente ✓/✗ | `--texto`, `POST /consultar`, chat web |
+| Grafos de inferencia | Grafo cronológico + grafo de decisiones, replay por ciclo, export DOT/PNG | `grafos.py`, vista web |
+| Preguntas del motor | Detecta reglas a UNA premisa de dispararse y sugiere qué preguntar | `preguntas.py`, `preguntas_sugeridas` |
+| Aprendizaje por uso | Historial persistente + feedback + certeza empírica Laplace por regla | `historial.py`, `/estadisticas` |
+| Reglas custom | Constructor visual con validación estática + simulación de impacto (490 escenarios) | vista Knowledge, `/reglas/validar` |
+| Ejecución custom | Las reglas del usuario corren en post-cadena de punto fijo con las base (traza `R_C<id>`) | `agente._encadenar_reglas_custom` |
+| Deploy serverless | Backend FastAPI en Vercel + Neon Postgres; frontend Vite en Vercel | [`docs/10`](docs/10_despliegue_vercel_neon.md) |
+| Distribución local | Copia python puro, lanzador de escritorio y ejecutable PyInstaller autocontenido | `frontend/` |
 
-Abrir el cuaderno unificado (histórico):
-👉 [`IC2026 - Trabajo de Campo - G2.ipynb`](https://colab.research.google.com/github/Samas1503/proyecto-inco-2026/blob/main/docs/notebooks/IC2026%20-%20Trabajo%20de%20Campo%20-%20G2.ipynb)
+## 📚 Documentación
 
----
+Índice completo: [`docs/README.md`](docs/README.md) · Glosario y diccionario A–BN: [`docs/GLOSARY.md`](docs/GLOSARY.md) · **Material de defensa:** [`docs/PRESENTACION.md`](docs/PRESENTACION.md)
 
-## 📂 Estructura del repositorio
+| Doc | Contenido |
+|---|---|
+| [`01`](docs/01_arquitectura_del_sistema.md)–[`04`](docs/04_casos_de_uso_y_trazabilidad.md) | Arquitectura, marcos, base de reglas R1–R30, casos formales |
+| [`05`](docs/05_manual_desarrollador.md)–[`09`](docs/09_grafos_de_inferencia.md) | Manual de desarrollo, auditoría de bucles/deadlocks, estado final, manual del agente, grafos |
+| [`10`](docs/10_despliegue_vercel_neon.md) | Despliegue Vercel + Neon paso a paso |
+| [`11`](docs/11_lenguaje_natural_y_aprendizaje.md) | Parser NL, feedback/certeza empírica, preguntas del motor |
+| [`12`](docs/12_reglas_custom_y_validacion.md) | Constructor de reglas, validación estática y simulación |
+| [`13`](docs/13_api_rest.md) | Referencia completa de la API REST |
 
-```text
-├── README.md
-├── requirements.txt                          # -e ./backend + streamlit
-│
-├── backend/                                  # paquete instalable motor-sbc
-│   ├── pyproject.toml                        # deps + extra [api] + script `sbc`
-│   ├── motor_sbc/
-│   │   ├── marcos.py                         # marcos, diccionario A–BN, WM0, parche
-│   │   ├── reglas_modulos_a_b.py             # R1–R18 (MotorModulosAB)
-│   │   ├── reglas_modulos_c_d_e.py           # R19–R30 (MotorModulosCDE)
-│   │   ├── motor_completo.py                 # MotorCompleto unificado
-│   │   ├── explicacion.py                    # catálogo, traza, alertas
-│   │   ├── agente.py                         # AgenteSBC: fachada única
-│   │   ├── grafos.py                         # grafos de inferencia/decisiones, DOT
-│   │   ├── carga_interactiva.py              # cuestionario de hechos del día
-│   │   ├── api.py                            # API REST FastAPI (extra [api])
-│   │   ├── cli.py                            # CLI one-shot `sbc`
-│   │   └── repl.py                           # REPL `sbc>` (sbc sin args)
-│   └── tests/                                # test_casos, test_agente, test_grafos, test_api, test_cli
-│
-├── frontend/
-│   ├── app.py                                # Streamlit conectado al motor real
-│   └── requirements.txt
-│
-├── docs/notebooks/                                # cuadernos históricos de Colab
-│
-└── docs/
-    ├── README.md                             # índice maestro de la documentación
-    ├── GLOSARY.md                            # glosario + diccionario A–BN
-    ├── 01..07_*.md                           # documentación técnica
-    ├── 08_manual_del_agente.md               # CLI/REPL/API/librería
-    ├── 09_grafos_de_inferencia.md            # grafos, replay, exportación
-    ├── especificaciones/                     # guías de roles del grupo
-    └── referencia/                           # fuentes de educción e informe final
-```
+## ⚠️ Limitaciones honestas
 
----
+Reconocidas en el informe final y en [`docs/06`](docs/06_auditoria_bucles_deadlocks.md)/[`07`](docs/07_integracion_y_estado_final.md):
 
-## 📚 Documentación técnica
-
-Índice completo: [`docs/README.md`](docs/README.md)
-
-* 📖 [`docs/GLOSARY.md`](docs/GLOSARY.md): glosario y diccionario de las 66 proposiciones.
-* 🏛️ [`docs/01_arquitectura_del_sistema.md`](docs/01_arquitectura_del_sistema.md): arquitectura e integración de módulos.
-* 🧱 [`docs/02_modelo_de_marcos.md`](docs/02_modelo_de_marcos.md): marcos, ranuras y representación híbrida.
-* 📋 [`docs/03_base_de_reglas.md`](docs/03_base_de_reglas.md): catálogo formal de R1–R30.
-* 📊 [`docs/04_casos_de_uso_y_trazabilidad.md`](docs/04_casos_de_uso_y_trazabilidad.md): trazas formales y resultados reales.
-* 💻 [`docs/05_manual_desarrollador.md`](docs/05_manual_desarrollador.md): instalación, ejecución y mantenimiento.
-* 🛡️ [`docs/06_auditoria_bucles_deadlocks.md`](docs/06_auditoria_bucles_deadlocks.md): control de bucles, conflictos y límites.
-* 🧾 [`docs/07_integracion_y_estado_final.md`](docs/07_integracion_y_estado_final.md): integración del material del Drive, reorganización, validación y limitaciones.
-* 🤖 [`docs/08_manual_del_agente.md`](docs/08_manual_del_agente.md): el backend como agente: CLI `sbc`, REPL, API REST y librería.
-* 🕸️ [`docs/09_grafos_de_inferencia.md`](docs/09_grafos_de_inferencia.md): grafos de inferencia/decisiones, replay y exportación DOT/PNG.
-
----
-
-## ⚠️ Limitaciones conocidas del conocimiento actual
-
-El informe final reconoce explícitamente estas limitaciones; no son errores de instalación ni de ejecución:
-
-1. Las reglas son cualitativas: recomiendan aumentar/reducir, pero no calculan cantidades ni porcentajes.
-2. Si coexisten negocios cercanos abiertos y carnicerías cerradas, **R26 y R27 pueden dispararse juntas** con recomendaciones opuestas; actualmente solo se ordenan por prioridad.
-3. R27 está muy ligada al caso “domingo por la tarde” y requiere una tercera educción para generalizarse.
-4. El sistema no mantiene stock numérico ni concilia comandas con existencias reales.
-5. La explicación es estática: usa un catálogo mantenido manualmente y no responde preguntas contrafactuales del tipo “¿por qué no?”.
-6. Las clases de marcos no validan todavía tipos ni valores de ranuras; la validación opera sobre los valores cargados por las interfaces.
-
----
+1. Las reglas son **cualitativas**: recomiendan aumentar/reducir, no calculan cantidades ni porcentajes.
+2. **Conflicto abierto R26/R27**: con `BC+BD+BF+BG` ambas disparan con acciones opuestas (comprar urgente vs dar de baja); hoy solo se ordenan por `salience`. El validador de reglas custom detecta este patrón.
+3. R27 depende del escenario “domingo por la tarde”; requiere una tercera educción.
+4. Sin stock numérico ni conciliación comandas/existencias.
+5. La explicación es un catálogo estático mantenido a mano (no responde “¿por qué no X?”).
+6. Las reglas custom solo admiten **AND positivas** y corren en una capa post-motor booleana (fiel a Experta para este fragmento del lenguaje; ver doc 12).
+7. El parser NL cubre ~130 frases curadas del dominio (29 de las 31 proposiciones de entrada); no es un LLM.
+8. Serverless tiene **cold starts** (import de Experta) y las consultas se serializan por instancia.
 
 ## 📚 Referencias
 
@@ -186,21 +273,3 @@ El informe final reconoce explícitamente estas limitaciones; no son errores de 
 2. Martínez Santiago, Fernando: *Tutorial de CLIPS (I)*, Universidad de Jaén.
 3. Minsky, Marvin (1974): *A Framework for Representing Knowledge*.
 4. Material de la cátedra InCo 2026, FI-UNJu.
-
----
-
-## ☁️ Despliegue
-
-El monorepo se publica como **dos proyectos Vercel** sobre este mismo repo
-más una base **Neon** (Postgres serverless):
-
-* **Backend** (`sbc-api`): FastAPI en [`backend/api/index.py`](api/index.py) como
-  función serverless, dependencias congeladas en `backend/api/requirements.txt` y
-  routing en [`backend/vercel.json`](backend/vercel.json). El historial persiste en Neon vía
-  `SBC_DATABASE_URL` — el filesystem serverless no conserva el SQLite local.
-* **Frontend** (`sbc-web`): app Vite + React en `web/` con `VITE_API_URL`
-  apuntando al backend. El Streamlit legacy de `frontend/` queda solo para
-  desarrollo local.
-
-Guía paso a paso (dashboard y CLI, verificación con `curl`, limitaciones y
-troubleshooting): [`docs/10_despliegue_vercel_neon.md`](docs/10_despliegue_vercel_neon.md).

@@ -5,24 +5,25 @@ como **dos proyectos Vercel** apuntando al mismo repositorio, más una base
 **Neon** (Postgres serverless) para el historial de consultas:
 
 ```
-┌────────────────────────────────────────────────────────────┐
-│  Repo GitHub: proyecto-inco-2026                           │
-│                                                            │
-│  Proyecto Vercel "sbc-api"          Proyecto Vercel "sbc-web" │
-│  root dir = ./ (raíz)               root dir = web/          │
-│  api/index.py -> FastAPI            Vite build -> web/dist   │
-│         │                                    │               │
-│         ▼                                    ▼               │
-│  https://sbc-api.vercel.app  <───  https://sbc-web.vercel.app│
-│         │                      VITE_API_URL  (build time)    │
-│         ▼                                                    │
-│  Neon Postgres  (SBC_DATABASE_URL -> psycopg)                │
-│  historial.consultas / feedback / estadísticas               │
-└────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────┐
+│  Repo GitHub: proyecto-inco-2026                                     │
+│                                                                      │
+│  Proyecto Vercel "sbc-backend"         Proyecto Vercel "sbc-frontend"│
+│  root dir = backend/                   root dir = web/               │
+│  api/index.py -> FastAPI               Vite build -> web/dist        │
+│         │                                       │                    │
+│         ▼                                       ▼                    │
+│  https://sbc-backend-phi.vercel.app  <───  https://sbc-frontend-     │
+│         │                                chi.vercel.app              │
+│         │                       VITE_API_URL  (build time)           │
+│         ▼                                                            │
+│  Neon Postgres  (SBC_DATABASE_URL -> psycopg)                        │
+│  historial.consultas / feedback / estadísticas / reglas_custom       │
+└──────────────────────────────────────────────────────────────────────┘
 ```
 
-El frontend legacy de Streamlit (`frontend/`) **no se despliega**: corre solo
-en local.
+La copia local de `frontend/` (build estático de `web/` + `servir.py` +
+ejecutable PyInstaller) **no se despliega**: corre solo en local.
 
 ---
 
@@ -43,20 +44,22 @@ nueva de la plataforma, pero:
   independiente.
 
 El andamiaje elegido funciona en **ambos** mundos: `backend/api/index.py` es a la vez
-una función file-based (se sirve en `/api`) y un entrypoint reconocido por el
-preset FastAPI (`index.py` bajo `api/`). El rewrite catch-all de
-`backend/vercel.json` cubre el modelo file-based; si el preset está habilitado en la
-cuenta, Vercel rutea todo a la app de todas formas.
+una función file-based y un entrypoint reconocido por el
+preset FastAPI (`index.py` bajo `api/`). El routing lo resuelve Vercel:
+con root dir = `backend/`, el preset FastAPI detecta `api/index.py` y
+rutea todo el tráfico a la app (ese es el camino que usa el deploy real).
+`backend/vercel.json` no define rewrites — solo `excludeFiles` para
+achicar el bundle de la función.
 
 ### ¿Dónde vive cada pieza?
 
 | Pieza | Archivo | Rol |
 |---|---|---|
-| Shim serverless | [`backend/api/index.py`](../api/index.py) | Agrega `backend/` al `sys.path` y exporta `motor_sbc.api:app` como `app` (ASGI). |
+| Shim serverless | [`backend/api/index.py`](../backend/api/index.py) | Agrega `backend/` al `sys.path` y exporta `motor_sbc.api:app` como `app` (ASGI). |
 | Deps de la función | [`backend/api/requirements.txt`](../backend/api/requirements.txt) | fastapi, uvicorn, experta, frozendict, psycopg — **congeladas** al espejo de `.venv`. |
-| Routing/backend | [`backend/vercel.json`](../backend/vercel.json) | Rewrite `/(.*)` → `/api/index` + `excludeFiles` para achicar el bundle. |
+| Config función | [`backend/vercel.json`](../backend/vercel.json) | `functions.excludeFiles` (`tests/`, `datos/`, `__pycache__`, `.pyc`, `.venv/`) para achicar el bundle; sin rewrites (rutea el preset FastAPI). |
 | Deps canónicas | [`backend/requirements-deploy.txt`](../backend/requirements-deploy.txt) | Misma lista, junto al paquete, para reproducir el entorno del deploy. |
-| Upload filter | [`.vercelignore`](../.vercelignore) | Excluye `frontend/`, `web/`, `docs/`, `datos/`, tests, `.venv` y el `requirements.txt` de desarrollo. |
+| Upload filter | [`backend/.vercelignore`](../backend/.vercelignore) | Excluye `tests/`, `datos/`, `.venv/` y `__pycache__` del upload (las líneas `frontend/`, `web/`, `docs/` son inofensivas: con root dir = `backend/` ya están fuera del proyecto). |
 | Vars | [`.env.example`](../.env.example) | Plantilla de variables por proyecto. |
 
 ### ¿Por qué `backend/api/requirements.txt` y no el `requirements.txt` de la raíz?
@@ -122,12 +125,16 @@ Tiempo estimado total: ~10 minutos.
 
 1. [vercel.com/new](https://vercel.com/new) → **Import** el repo.
 2. En la pantalla de configuración:
-   * **Project Name**: `sbc-api` (define la URL `sbc-api.vercel.app`).
-   * **Framework Preset**: `Other` (no hay build JS en la raíz).
-   * **Root Directory**: `./` — la **raíz del repo** (acá viven `api/`,
-     `backend/` y `backend/vercel.json`).
+   * **Project Name**: `sbc-backend` (el deploy real quedó en
+     `https://sbc-backend-phi.vercel.app` — Vercel agrega sufijo cuando el
+     nombre corto está tomado).
+   * **Framework Preset**: `Other` (no hay build JS).
+   * **Root Directory**: `backend` — **no la raíz del repo**: con root
+     dir `backend/` Vercel detecta `api/index.py` (preset FastAPI /
+     funciones file-based), instala `api/requirements.txt` y aplica
+     `vercel.json` + `.vercelignore` que viven en ese directorio.
    * **Build / Output / Install Command**: dejar vacíos — la función Python
-     se construye sola a partir de `api/` + `backend/api/requirements.txt`.
+     se construye sola a partir de `api/` + `api/requirements.txt`.
 3. **Environment Variables** (scope *Production*, y *Preview* si querés
    previews funcionales):
 
@@ -137,14 +144,16 @@ Tiempo estimado total: ~10 minutos.
 
    (`DATABASE_URL` es el alias equivalente; con una de las dos alcanza. No
    definir `SBC_HISTORIAL_DB`.)
-4. **Deploy**. Vercel instala `backend/api/requirements.txt` con `uv`, compila los
+4. **Deploy**. Vercel instala `api/requirements.txt` con `uv`, compila los
    `.py` a bytecode y publica la función.
-5. **Verificar** (ver §7): `curl https://sbc-api.vercel.app/salud` debe
-   responder `{"estado":"ok",...}`.
+5. **Verificar** (ver §7): `curl https://sbc-backend-phi.vercel.app/salud`
+   debe responder `{"estado":"ok","motor":"MotorCompleto","reglas":30,...}`
+   — es la respuesta real del deploy de producción.
 
 > Nota: Python default en Vercel es **3.12**, igual que el `.venv` del
 > proyecto — no hace falta `.python-version`. Si se migrara a 3.13/3.14,
-> crear ese archivo en la raíz antes de commitear.
+> crear ese archivo en `backend/` (el root dir del proyecto) antes de
+> commitear.
 
 ---
 
@@ -153,7 +162,8 @@ Tiempo estimado total: ~10 minutos.
 1. [vercel.com/new](https://vercel.com/new) → **Import** el **mismo repo**
    (sí, un segundo proyecto sobre el mismo repositorio).
 2. Configuración:
-   * **Project Name**: `sbc-web`.
+   * **Project Name**: `sbc-frontend` (deploy real:
+     `https://sbc-frontend-chi.vercel.app`).
    * **Root Directory**: `web` — ahí está `package.json` + `vite.config.ts`.
    * **Framework Preset**: se autodetecta **Vite**
      (`npm run build` → `dist`). No tocar nada.
@@ -161,10 +171,10 @@ Tiempo estimado total: ~10 minutos.
 
    | Variable | Valor |
    |---|---|
-   | `VITE_API_URL` | `https://sbc-api.vercel.app` (URL del paso B, sin `/` final) |
+   | `VITE_API_URL` | `https://sbc-backend-phi.vercel.app` (URL del paso B, sin `/` final) |
 
    `VITE_USE_MOCKS` dejarla en `false` o no definirla.
-4. **Deploy** y abrir `https://sbc-web.vercel.app`.
+4. **Deploy** y abrir `https://sbc-frontend-chi.vercel.app`.
 
 > `VITE_*` se incrusta **en build time**: si la URL del backend cambia, hay
 > que redeployar el frontend (Deployments → ⋯ → Redeploy).
@@ -184,23 +194,25 @@ neonctl login                                  # browser auth
 neonctl projects create --name sbc-historial   # crea el proyecto
 neonctl connection-string                      # imprime la URL postgres://
 
-# --- Backend: desde la RAÍZ del repo ---
+# --- Backend: desde backend/ (root dir del proyecto) ---
+cd backend
 vercel login
-vercel link                                    # crear proyecto "sbc-api"
+vercel link                                    # crear proyecto "sbc-backend"
 vercel env add SBC_DATABASE_URL production     # pegar la URL de Neon
 vercel --prod                                  # deploy a producción
 
 # --- Frontend: desde web/ ---
-cd web
-vercel link                                    # crear proyecto "sbc-web" (otro link, otra .vercel/)
-vercel env add VITE_API_URL production         # https://sbc-api.vercel.app
+cd ../web
+vercel link                                    # crear proyecto "sbc-frontend" (otro link, otra .vercel/)
+vercel env add VITE_API_URL production         # https://sbc-backend-phi.vercel.app
 vercel --prod
 ```
 
 Detalles:
 
 * `vercel link` crea `.vercel/` en el directorio donde corre — por eso hay que
-  linkear **dos veces**, una en la raíz (backend) y otra en `web/` (frontend).
+  linkear **dos veces**, una en `backend/` (equivale a root dir = `backend`)
+  y otra en `web/` (frontend).
 * `vercel env add` pregunta el valor por stdin; también sirve
   `vercel env pull` para bajarlas a un `.env` local.
 * Preview deployments: `vercel` sin `--prod`.
@@ -212,9 +224,10 @@ Detalles:
 Reemplazar `API` por la URL real del backend:
 
 ```bash
-API=https://sbc-api.vercel.app
+API=https://sbc-backend-phi.vercel.app   # URL real del deploy
 
-# 1) Salud del servicio: {"estado":"ok","motor":"MotorCompleto","reglas":30,...}
+# 1) Salud del servicio:
+#    {"estado":"ok","motor":"MotorCompleto","reglas":30,"version":"1.0.0"}
 curl -s $API/salud
 
 # 2) Catálogo de casos formales
@@ -225,20 +238,20 @@ curl -s -X POST $API/consultar \
   -H 'Content-Type: application/json' \
   -d '{"hechos": ["M", "W"], "incluir_grafos": false}'
 
-# 4) Consulta en lenguaje casi natural
+# 4) Consulta en lenguaje natural
 curl -s -X POST $API/consultar \
   -H 'Content-Type: application/json' \
   -d '{"texto": "hace frío y vienen familias", "incluir_grafos": false}'
 
 # 5) Historial persistido en Neon (debe crecer tras las consultas)
 curl -s "$API/historial?limite=5"
-curl -s $API/historial/estadisticas
+curl -s $API/estadisticas
 ```
 
-Swagger UI en `https://sbc-api.vercel.app/docs` (ReDoc en `/redoc`).
+Swagger UI en `https://sbc-backend-phi.vercel.app/docs` (ReDoc en `/redoc`).
 
-Checklist del frontend: abrir `https://sbc-web.vercel.app`, correr una
-consulta desde la UI y confirmar en *Network* que las llamadas van a
+Checklist del frontend: abrir `https://sbc-frontend-chi.vercel.app`, correr
+una consulta desde la UI y confirmar en *Network* que las llamadas van a
 `VITE_API_URL` y responden 200.
 
 ---
@@ -285,9 +298,9 @@ sirve para un deploy de **proceso persistente** sin tocar código:
 
 | Síntoma | Causa probable | Fix |
 |---|---|---|
-| 404 en todas las rutas | Rewrite no aplicó (preset viejo) | Verificar `backend/vercel.json` en la raíz y que el proyecto backend tenga root dir = raíz. |
-| `ModuleNotFoundError: motor_sbc` | `backend/` no llegó al bundle | Revisar `.vercelignore`/`excludeFiles`; el shim resuelve por path, no por pip. |
-| `ModuleNotFoundError: experta` | Se instaló el requirements equivocado | Confirmar que `backend/api/requirements.txt` existe y `/requirements.txt` está en `.vercelignore`. |
+| 404 en todas las rutas | El preset FastAPI no detectó `api/index.py` | Verificar que el root dir del proyecto backend sea `backend` (donde viven `api/` y `vercel.json`). |
+| `ModuleNotFoundError: motor_sbc` | `motor_sbc/` no llegó al bundle | Revisar `.vercelignore`/`excludeFiles`; el shim resuelve por path, no por pip. |
+| `ModuleNotFoundError: experta` | Se instaló el requirements equivocado | Confirmar que `backend/api/requirements.txt` existe (Vercel lo descubre desde `api/`). |
 | `ModuleNotFoundError: psycopg` | Deps sin psycopg + `DATABASE_URL` seteada | Falta `psycopg[binary]` en `backend/api/requirements.txt`. |
 | Consultas OK pero `/historial` vacío | Falta `SBC_DATABASE_URL` → SQLite efímero | Setear la env var y redeployar el backend. |
 | CORS / network error en el front | `VITE_API_URL` mal seteada o con `/` final | Corregir env var y **redeployar el frontend** (build-time). |

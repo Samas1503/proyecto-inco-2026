@@ -39,6 +39,37 @@ La etapa posterior empaquetó el backend y reorganizó el repo:
   `docs/referencia/`, `GLOSARY.md` → `docs/GLOSARY.md`, cuadernos →
   `docs/notebooks/`.
 
+### Evolución posterior (hitos siguientes)
+
+Después de la reorganización en paquete, el sistema siguió creciendo (en
+orden cronológico de incorporación):
+
+* **Consultas en lenguaje natural** (`lenguaje.py`): parser determinista de
+  ~130 frases del dominio con tolerancia a relleno, detección de negación
+  e implicaciones triviales; disponible en `--texto`, la API y el chat web
+  (ver [doc 11](11_lenguaje_natural_y_aprendizaje.md)).
+* **Ciclo de mejora de la base de conocimiento**: historial persistente de
+  consultas (`historial.py`, SQLite local / Neon Postgres), feedback del
+  usuario, certeza empírica por regla con suavizado de Laplace y
+  **preguntas del motor** (metarazonamiento sobre cadenas casi completas,
+  `preguntas.py`).
+* **Dashboard web React** (`web/`): reemplazó al frontend Streamlit
+  (legacy, en historia de git); vistas Chat, Sesiones, Knowledge,
+  Analytics y Tools.
+* **Despliegue serverless**: backend FastAPI en Vercel (`backend/api/`),
+  Neon Postgres para el historial y frontend Vite en Vercel
+  (ver [doc 10](10_despliegue_vercel_neon.md)).
+* **Distribución local**: `frontend/` pasó a ser la copia estática del
+  build de `web/` servible con Python puro (`servir.py` + `config.js`),
+  con lanzador de escritorio y ejecutable PyInstaller autocontenido
+  distribuido como asset de GitHub Releases.
+* **Constructor interactivo de reglas** (`analisis.py` + `ReglaBuilder` en
+  web): el usuario crea reglas custom (AND positivas) con validación
+  estática (exclusiones mutuas, oposiciones, ciclos, redundancia) y
+  simulación de impacto sobre 490 escenarios; las reglas aceptadas se
+  ejecutan en una post-cadena de punto fijo junto al motor
+  (ver [doc 12](12_reglas_custom_y_validacion.md)).
+
 ## 2. Cambio de estado respecto de la versión anterior
 
 Antes de la sincronización:
@@ -54,10 +85,11 @@ Estado actual:
 * R1–R30 están implementadas;
 * `MotorCompleto` integra los módulos por herencia múltiple;
 * el módulo de explicación registra trazas estructuradas;
-* `AgenteSBC` es la capa única de consulta: CLI `sbc`, REPL, API REST y
-  Streamlit ejecutan el motor real;
+* `AgenteSBC` es la capa única de consulta: CLI `sbc`, REPL, API REST y el
+  dashboard web ejecutan el motor real;
 * `backend/tests/` valida reproduciblemente los casos formales, el agente,
-  los grafos, la API y la CLI/REPL;
+  los grafos, la API, la CLI/REPL, el parser de lenguaje natural y el
+  análisis/ejecución de reglas custom — **113 pruebas**;
 * la documentación refleja el comportamiento real, incluidas las deducciones adicionales del Caso 3.
 
 ## 3. Resultados de validación
@@ -69,8 +101,9 @@ cd backend
 python -m unittest discover -s tests -v
 ```
 
-Resultado: **42 pruebas OK** (los 6 tests originales de casos más la
-cobertura de agente, grafos, API y CLI/REPL).
+Resultado: **113 pruebas OK** (los 6 tests originales de casos más la
+cobertura de agente, grafos, API, CLI/REPL, lenguaje natural y análisis de
+reglas custom).
 
 | Caso/prueba | Resultado |
 |---|---|
@@ -99,7 +132,7 @@ También documenta que en el Caso 3 se dispara R1 además de R27 porque el carga
 4. No hay stock numérico ni conciliación ventas/inventario.
 5. La base fue construida con una única experta y requiere validación adicional.
 6. La explicación es estática y no interactiva.
-7. La interfaz de consola no es ideal para personal operativo; Streamlit mejora la presentación, pero sigue siendo un prototipo.
+7. La interfaz de consola no es ideal para personal operativo; el dashboard web mejora la presentación, pero sigue siendo un prototipo.
 
 ## 6. Trabajo futuro recomendado
 

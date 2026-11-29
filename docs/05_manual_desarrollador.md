@@ -1,27 +1,38 @@
 # 05 – Manual de Desarrollo y Ejecución
 
+> **Nota de actualización (2026):** la interfaz principal ya no es
+> Streamlit sino el dashboard React (`web/`), desplegado en Vercel y
+> servible localmente con Python puro desde `frontend/`. Las dependencias
+> principales del paquete ahora incluyen `fastapi`, `uvicorn` y `psycopg`
+> (historial en Postgres/Neon); `streamlit` sigue listado en
+> `requirements.txt` raíz solo por compatibilidad histórica — no hay
+> ninguna app que lo use. Ver §4.
+
 ## 1. Requisitos
 
-* Python 3.9 o superior (el informe final fue probado en Python 3.12; el
+* Python 3.9 o superior (el desarrollo y el deploy usan Python 3.12; el
   paquete declara `requires-python >=3.9`).
 * `experta==1.9.4` y `frozendict==1.2` exactamente — se instalan solas como
   dependencias del paquete.
-* `streamlit>=1.28.0` solo para la interfaz web.
-* `fastapi>=0.110` y `uvicorn>=0.29` solo para la API REST.
+* `fastapi>=0.110`, `uvicorn>=0.29` y `psycopg[binary]>=3.2,<4` — también
+  dependencias principales del paquete (API REST + historial Postgres).
+* Node 20+ solo para desarrollar el dashboard React (`web/`).
+* `streamlit>=1.28.0` — **legacy**: quedó en `requirements.txt` raíz pero la
+  app Streamlit fue reemplazada (ver §4).
 
-Instalación del backend (motor + CLI `sbc`):
+Instalación del backend (motor + CLI `sbc` + API REST):
 
 ```bash
 pip install -e ./backend
 ```
 
-Instalación completa del proyecto (backend editable + Streamlit):
+Instalación completa del proyecto (backend editable + dependencia legacy):
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.txt    # -e ./backend + streamlit (legacy, opcional)
 ```
 
-Extra de API REST:
+Extra de API REST (equivalente a las deps principales):
 
 ```bash
 pip install -e "./backend[api]"
@@ -47,6 +58,7 @@ ejecuta una consulta one-shot:
 ```bash
 sbc                          # REPL interactivo sbc>
 sbc --caso 1                 # caso formal 1 (también 2 y 3)
+sbc --texto "hace frío y vienen familias"   # consulta en lenguaje natural
 sbc --hechos frio,familia    # hechos por código o alias
 sbc --interactivo            # carga guiada por preguntas
 sbc --caso 1 --json          # salida JSON para scripting
@@ -59,30 +71,41 @@ Referencia completa de flags, comandos del REPL y ejemplos:
 
 ## 4. Ejecución web y API
 
-Frontend Streamlit:
+Dashboard React (`web/` — la interfaz principal):
 
 ```bash
-streamlit run frontend/app.py
+cd web
+npm install
+npm run dev          # http://localhost:5173 — vite proxifica /api → :8000
 ```
 
-La interfaz web ofrece dos modos: ejecutar los casos formales o cargar un
-escenario personalizado desde un formulario. Muestra las reglas disparadas
-con premisa y forma lógica, identifica alertas R27/R28, renderiza los grafos
-de inferencia y decisiones (replay por ciclo con Graphviz y, si está
-instalado `streamlit-agraph`, vista interactiva navegable) y permite descargar
-el resultado completo en JSON. `streamlit-agraph` es opcional: sin él la app
-usa solo el render estático; se instala con `pip install -r
-frontend/requirements.txt`.
+Copia local sin node (`frontend/` — build estático de `web/`):
 
-API REST (requiere el extra `api`):
+```bash
+python3 frontend/servir.py        # http://localhost:8080 (config.js elige backend)
+./frontend/ejecutar.sh            # lanzador de escritorio (rama feat/programa-local)
+./frontend/compilar-ejecutable.sh # ejecutable PyInstaller autocontenido
+```
+
+La web ofrece: chat en lenguaje natural con panel de interpretación,
+historial de sesiones, base de conocimiento con **constructor interactivo
+de reglas custom** (validación + simulación en vivo), analytics de uso y
+certeza empírica por regla, y vista de herramientas/estado. El Streamlit
+histórico (`frontend/app.py`) fue reemplazado y sobrevive en la historia
+de git (`git log -- frontend/`).
+
+API REST:
 
 ```bash
 uvicorn motor_sbc.api:app --port 8000
 ```
 
 Endpoints: `GET /salud`, `POST /consultar`, `POST /caso/{n}`, `GET /reglas`,
-`GET /reglas/{n}`, `GET /proposiciones`, `GET /casos`. Swagger en `/docs`.
-Las consultas se serializan con un lock por el estado global del motor —
+`GET /reglas/{n}`, `GET /proposiciones`, `GET /casos`, `GET /historial`,
+`GET /estadisticas`, `POST /feedback`, `POST /reglas/validar`, `POST /reglas`,
+`GET /reglas/custom`, `DELETE /reglas/custom/{id}`. Swagger en `/docs`;
+referencia completa en [doc 13](13_api_rest.md). Las consultas se
+serializan con un lock por el estado global del motor —
 detalle en [doc 08](08_manual_del_agente.md#4-api-rest).
 
 ## 5. Pruebas
@@ -92,8 +115,8 @@ cd backend
 python -m unittest discover -s tests -v
 ```
 
-Salida esperada: **42 pruebas OK** (`test_casos`, `test_agente`,
-`test_grafos`, `test_api`, `test_cli`).
+Salida esperada: **113 pruebas OK** (`test_casos`, `test_agente`,
+`test_grafos`, `test_api`, `test_cli`, `test_lenguaje`, `test_analisis`).
 
 | Archivo | Cubre |
 |---|---|
@@ -102,6 +125,8 @@ Salida esperada: **42 pruebas OK** (`test_casos`, `test_agente`,
 | `backend/tests/test_grafos.py` | Tabla `REGLAS_FORMAL`, grafos de inferencia/decisiones, replay y consistencia tabla↔motor. |
 | `backend/tests/test_api.py` | Endpoints de la API REST (vía `TestClient`). |
 | `backend/tests/test_cli.py` | CLI one-shot (flags, `--json` puro, exportación de grafos) y REPL (replay, memoria, `porque`, EOF). |
+| `backend/tests/test_lenguaje.py` | Parser NL: frases, relleno, negación, implicaciones, greedy longest-match, `cargar_texto`. |
+| `backend/tests/test_analisis.py` | Validador de reglas custom: tablas de exclusión/oposición, errores, contradicciones, solapamientos, simulación del corpus (490 escenarios), veredictos, persistencia y ejecución post-cadena, endpoints REST. |
 
 Las pruebas usan redirección de `stdout` para no depender del texto impreso
 y validan la traza estructurada (`ESTADO.traza`) más la memoria simbólica
