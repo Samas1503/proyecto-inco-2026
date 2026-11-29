@@ -26,6 +26,7 @@ except ImportError:
 from motor_sbc import AgenteSBC, REGLAS_AB_CARGADAS  # noqa: E402
 from motor_sbc.carga_interactiva import con_simbolicos  # noqa: E402
 from motor_sbc.grafos import a_dot  # noqa: E402
+from motor_sbc.historial import estadisticas_reglas, registrar_feedback, ultimas_consultas  # noqa: E402
 from motor_sbc.marcos import (  # noqa: E402
     DICCIONARIO_PROPOSICIONES,
     MarcoCliente,
@@ -323,6 +324,40 @@ def mostrar_resultado(resultado, fuente, run_id):
         for codigo in resultado["deducidas"]:
             st.markdown(f"- **{codigo}**: {descripcion(codigo)}")
 
+    if resultado.get("preguntas_sugeridas"):
+        st.markdown("### El motor quiere saber más")
+        st.caption("Hay cadenas de inferencia casi completas: si confirmás estos hechos y volvés a consultar, el motor profundiza la recomendación.")
+        for sug in resultado["preguntas_sugeridas"]:
+            presentes = ", ".join(sug["presentes"])
+            st.info(f"❓ **{sug['descripcion_faltante']}** — si se confirma, se activaría la regla R{sug['regla']} "
+                    f"(ya se cumplen: {presentes})")
+
+    certezas = resultado.get("certezas") or {}
+    con_evidencia = [paso for paso in resultado["traza"]
+                     if (certezas.get(str(paso["regla"])) or {}).get("certeza") is not None]
+    if con_evidencia:
+        st.markdown("### Certeza empírica (feedback histórico)")
+        for paso in con_evidencia:
+            s = certezas[str(paso["regla"])]
+            st.caption(f"R{paso['regla']}: {s['certeza']:.0%} de éxito en {s['exitos'] + s['fracasos']} aplicaciones "
+                       f"con resultado conocido · disparada {s['disparos']} veces")
+
+    if resultado["traza"]:
+        with st.expander("Registrar feedback de estas decisiones (mejora la base de conocimiento)"):
+            st.caption("¿Aplicaste alguna recomendación? Contar qué pasó alimenta la certeza empírica y la revisión de reglas.")
+            opciones = {f"R{p['regla']} — {p['conclusion'][:60]}": p["regla"] for p in resultado["traza"]}
+            with st.form("form_feedback"):
+                elegida = st.selectbox("Recomendación", list(opciones))
+                aplicada = st.checkbox("La apliqué")
+                resultado_fb = st.selectbox("¿Cómo resultó?", ["sin datos", "funcionó", "no funcionó"])
+                nota = st.text_input("Nota (opcional)")
+                if st.form_submit_button("Guardar feedback"):
+                    registrar_feedback(
+                        opciones[elegida], aplicada,
+                        funciono=None if resultado_fb == "sin datos" else resultado_fb == "funcionó",
+                        nota=nota, consulta_id=resultado.get("consulta_id"))
+                    st.success("Feedback registrado: la certeza empírica se actualiza en la próxima consulta.")
+
     grafos = resultado.get("grafos")
     if grafos:
         st.markdown("### Grafos de la consulta")
@@ -491,6 +526,21 @@ def main():
     ultimo = st.session_state.get("ultimo_resultado")
     if ultimo is not None:
         mostrar_resultado(ultimo["resultado"], ultimo["fuente"], st.session_state["run_id"])
+
+    with st.sidebar:
+        st.divider()
+        with st.expander("📊 Aprendizaje de la base"):
+            stats = estadisticas_reglas()
+            if not stats:
+                st.caption("Todavía no hay evidencia acumulada.")
+            else:
+                filas = sorted(stats.items(), key=lambda kv: -kv[1]["disparos"])[:8]
+                for numero, s in filas:
+                    cert = f" · éxito {s['certeza']:.0%}" if s.get("certeza") is not None else ""
+                    st.caption(f"R{numero}: {s['disparos']} disparos · {s['aplicadas']} aplicadas{cert}")
+            recientes = ultimas_consultas(5)
+            if recientes:
+                st.caption(f"{len(recientes)} consultas recientes registradas.")
 
 
 if __name__ == "__main__":

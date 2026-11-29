@@ -29,6 +29,8 @@ import unicodedata
 
 from .explicacion import CATALOGO, ESTADO, activar_impresion, reiniciar as reiniciar_explicacion
 from .lenguaje import normalizar, parsear, resolver_codigo  # noqa: F401  (re-export)
+from .preguntas import sugerir_preguntas
+from . import historial
 from .grafos import construir_grafos
 from .marcos import (
     DICCIONARIO_PROPOSICIONES,
@@ -181,6 +183,22 @@ class AgenteSBC:
         if self.ultimo_parseo is not None:
             # consulta en lenguaje natural: transparencia de la interpretación
             resultado["parseo"] = self.ultimo_parseo
+
+        # --- ciclo de mejora de la base de conocimiento ---
+        # 1. preguntas del motor: cadenas casi completas sobre las que el
+        #    usuario podría informar (metarazonamiento, ver preguntas.py)
+        resultado["preguntas_sugeridas"] = sugerir_preguntas(
+            memoria, resultado["reglas_disparadas"])
+        # 2. certeza empírica por regla (feedback histórico, Laplace) y
+        # 3. registro persistente de la consulta (una vez por consulta)
+        resultado["certezas"] = {
+            str(n): s for n, s in historial.estadisticas_reglas().items()}
+        try:
+            resultado["consulta_id"] = historial.registrar_consulta(
+                resultado, fuente=self.ultimo_parseo and "texto" or "hechos",
+                texto="")
+        except Exception:
+            pass   # el historial nunca debe romper una consulta
         if self.incluir_grafos:
             resultado["grafos"] = construir_grafos(self.iniciales, traza)
         return resultado
