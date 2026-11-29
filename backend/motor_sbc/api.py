@@ -31,11 +31,11 @@ consistentes por request.
 import threading
 from typing import Any, Callable, Dict, List, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from . import __version__
+from . import __version__, historial
 from .agente import AgenteSBC, CASOS
 from .explicacion import CATALOGO
 from .grafos import REGLAS_FORMAL
@@ -108,6 +108,96 @@ class CasoResponse(BaseModel):
     iniciales: List[str]
     esperadas: List[str]
     nota: Optional[str] = None
+
+
+class ConsultaRegistradaResponse(BaseModel):
+    """Resumen persistido de una consulta del historial."""
+
+    id: int = Field(..., description="Id asignado al registrar la consulta.")
+    ts: float = Field(..., description="Timestamp unix del registro.")
+    fuente: Optional[str] = Field(
+        None, description="Origen de los hechos: 'texto', 'hechos', etc."
+    )
+    texto: Optional[str] = Field(
+        None, description="Consulta original si la fuente fue texto."
+    )
+    iniciales: List[str] = Field(
+        ..., description="Proposiciones declaradas al iniciar la consulta."
+    )
+    reglas: List[int] = Field(
+        ..., description="Reglas disparadas durante la consulta (números)."
+    )
+
+
+class HistorialResponse(BaseModel):
+    """Consultas recientes, de la más nueva a la más vieja."""
+
+    consultas: List[ConsultaRegistradaResponse]
+
+
+class EstadisticaReglaResponse(BaseModel):
+    """Uso y éxito empírico de una regla (cruce consultas × feedback)."""
+
+    disparos: int = Field(
+        ..., description="Veces que la regla se disparó en consultas."
+    )
+    aplicadas: int = Field(
+        ..., description="Veces que el usuario aplicó su recomendación."
+    )
+    exitos: int = Field(..., description="Aplicaciones con buen resultado.")
+    fracasos: int = Field(..., description="Aplicaciones con mal resultado.")
+    certeza: Optional[float] = Field(
+        None,
+        description="Certeza empírica con suavizado de Laplace, "
+                    "(éxitos+1)/(conocidos+2); null si ninguna aplicación "
+                    "tiene resultado conocido.",
+    )
+
+
+class EstadisticasResponse(BaseModel):
+    """Estadísticas por regla y volumen total del historial."""
+
+    reglas: Dict[str, EstadisticaReglaResponse] = Field(
+        ...,
+        description="Estadística por regla; claves '1'..'30' en string "
+                    "(JSON no admite claves numéricas).",
+    )
+    total_consultas: int = Field(
+        ..., description="Cantidad total de consultas registradas."
+    )
+
+
+class FeedbackRequest(BaseModel):
+    """Cuerpo de POST /feedback: resultado real de una recomendación.
+
+    aplicada indica si el usuario siguió la recomendación de la regla;
+    funciono registra el resultado cuando ya se conoce (null si aún no).
+    """
+
+    regla: int = Field(..., ge=1, le=30, description="Número de regla (1..30).")
+    aplicada: bool = Field(
+        ..., description="El usuario aplicó la recomendación de la regla."
+    )
+    funciono: Optional[bool] = Field(
+        None,
+        description="Resultado conocido: true si funcionó, false si no, "
+                    "null si todavía no se sabe.",
+    )
+    nota: str = Field("", description="Nota libre del usuario.")
+    consulta_id: Optional[int] = Field(
+        None,
+        description="Id de la consulta que disparó la recomendación "
+                    "(del historial), si aplica.",
+    )
+
+
+class FeedbackResponse(BaseModel):
+    """Confirmación del registro de feedback."""
+
+    estado: str = Field(..., examples=["ok"])
+    regla: int = Field(
+        ..., description="Regla a la que quedó asociado el feedback."
+    )
 
 
 # =====================================================================
@@ -277,6 +367,73 @@ def casos() -> List[CasoResponse]:
         )
         for numero, caso in sorted(CASOS.items())
     ]
+
+
+@app.get("/historial", response_model=HistorialResponse, tags=["historial"])
+def historial_reciente(
+    limite: int = Query(
+        20,
+        ge=1,
+        le=100,
+        description="Máximo de consultas a devolver (default 20, tope 100).",
+    ),
+) -> Dict[str, Any]:
+    """Las consultas más recientes registradas por el motor.
+
+    Ordenadas de la más nueva a la más vieja: id, timestamp unix, fuente,
+    texto original, proposiciones iniciales y reglas disparadas. Alimenta
+    la vista de historial del dashboard.
+    """
+    return {"consultas": historial.ultimas_consultas(limite)}
+
+
+@app.get(
+    "/estadisticas",
+    response_model=EstadisticasResponse,
+    tags=["historial"],
+)
+def estadisticas() -> Dict[str, Any]:
+    """Uso y éxito por regla, más el total de consultas registradas.
+
+    Las claves de `reglas` son strings ("1".."30") aunque internamente se
+    numeran como enteros: JSON no admite claves numéricas y el frontend
+    las consume como strings. `certeza` es la certeza empírica de la regla
+    (suavizado de Laplace) o null si ninguna aplicación tiene resultado
+    conocido.
+    """
+    stats = historial.estadisticas_reglas()
+    # El contrato del dashboard exige total_consultas y historial.py no
+    # expone un contador: se cuenta directo sobre la misma base (sqlite o
+    # postgres, según lo que resuelva _conectar).
+    with historial._conectar() as con:
+        total = con.execute("SELECT COUNT(*) FROM consultas").fetchone()[0]
+    return {
+        "reglas": {str(numero): s for numero, s in stats.items()},
+        "total_consultas": int(total),
+    }
+
+
+@app.post(
+    "/feedback",
+    response_model=FeedbackResponse,
+    status_code=201,
+    tags=["historial"],
+)
+def enviar_feedback(pedido: FeedbackRequest) -> FeedbackResponse:
+    """Registra el resultado real de aplicar la recomendación de una regla.
+
+    `regla` debe estar en 1..30 (422 en caso contrario). `funciono` puede
+    ser null si el resultado todavía no se conoce; `consulta_id` vincula el
+    feedback con la consulta del historial que disparó la recomendación.
+    """
+    historial.registrar_feedback(
+        pedido.regla,
+        pedido.aplicada,
+        pedido.funciono,
+        pedido.nota,
+        pedido.consulta_id,
+    )
+    return FeedbackResponse(estado="ok", regla=pedido.regla)
 
 
 if __name__ == "__main__":
