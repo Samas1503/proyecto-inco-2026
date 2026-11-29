@@ -82,9 +82,13 @@ def _conectar(db_path=None):
     return con
 
 
+def _es_postgres(con):
+    return type(con).__module__.startswith("psycopg")
+
+
 def _marcadores(con, n):
     """Placeholders según el driver: ? para sqlite, %s para psycopg."""
-    return ",".join(["%s"] * n) if type(con).__module__.startswith("psycopg") else ",".join(["?"] * n)
+    return ",".join(["%s"] * n) if _es_postgres(con) else ",".join(["?"] * n)
 
 
 def registrar_consulta(resultado, fuente="", texto="", db_path=None):
@@ -92,12 +96,16 @@ def registrar_consulta(resultado, fuente="", texto="", db_path=None):
     with _conectar(db_path) as con:
         cur = con.execute(
             "INSERT INTO consultas (ts, fuente, texto, iniciales, reglas, deducidas, traza)"
-            f" VALUES ({_marcadores(con, 7)})",
+            f" VALUES ({_marcadores(con, 7)})"
+            + (" RETURNING id" if _es_postgres(con) else ""),
             (time.time(), fuente, texto,
              json.dumps(resultado.get("iniciales", []), ensure_ascii=False),
              json.dumps(resultado.get("reglas_disparadas", [])),
              json.dumps(resultado.get("deducidas", [])),
              json.dumps(resultado.get("traza", []), ensure_ascii=False)))
+        if _es_postgres(con):
+            fila = cur.fetchone()
+            return fila[0] if fila else None
         return cur.lastrowid
 
 
@@ -152,7 +160,7 @@ def ultimas_consultas(limite=20, db_path=None):
     with _conectar(db_path) as con:
         filas = con.execute(
             "SELECT id, ts, fuente, texto, iniciales, reglas FROM consultas"
-            " ORDER BY id DESC LIMIT ?", (limite,)).fetchall()
+            f" ORDER BY id DESC LIMIT {_marcadores(con, 1)}", (limite,)).fetchall()
     return [{"id": f[0], "ts": f[1], "fuente": f[2], "texto": f[3],
              "iniciales": json.loads(f[4]), "reglas": json.loads(f[5])}
             for f in filas]

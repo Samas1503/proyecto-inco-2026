@@ -1,0 +1,19 @@
+# Dependencias de la función serverless (backend FastAPI) en Vercel.
+#
+# Vercel descubre el manifiesto de dependencias desde el directorio del
+# entrypoint (api/) hacia la raíz del proyecto: al existir este archivo es el
+# que se instala, NO el requirements.txt de la raíz (que es de desarrollo:
+# instala `-e ./backend` y streamlit). Mantenerlo mínimo: el bundle de la
+# función tiene límite de ~500 MB sin comprimir.
+#
+# Versiones espejo del entorno de desarrollo (.venv, Python 3.12):
+#   fastapi 0.165.0 · uvicorn 0.55.0 · experta 1.9.4 · frozendict 1.2
+# psycopg no está en .venv (extra opcional de deploy): se fija un rango
+# estable de la rama 3.2 para el driver binario de Postgres (Neon).
+#
+# Copia canónica: backend/requirements-deploy.txt (mismo contenido).
+fastapi==0.165.0
+uvicorn==0.55.0
+experta==1.9.4
+frozendict==1.2
+psycopg[binary]>=3.2,<4

@@ -10,6 +10,12 @@ requires-python = ">=3.9"
 dependencies = [
     "frozendict==1.2",
     "experta==1.9.4",
+    # fastapi/uvicorn/psycopg van en las deps principales porque backend/ es
+    # el proyecto desplegable en Vercel: su builder resuelve pyproject.toml
+    # con uv e ignora los extras y el requirements.txt
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "psycopg[binary]>=3.2,<4",
 ]
 
 [project.optional-dependencies]
