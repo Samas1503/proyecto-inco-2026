@@ -30,12 +30,14 @@ interface Props {
   salud: Salud | null;
   onConsulta: (consultaId?: number) => void; // refresca stats + precarga feedback
   consultaInicial?: string; // deep-link ?q=...
+  panelOculto: boolean; // colapso del panel derecho (estado del shell)
+  onOcultarPanel: () => void;
 }
 
 let secuencia = 0;
 const nuevoId = () => `m${Date.now()}_${secuencia++}`;
 
-export default function ChatView({ salud, onConsulta, consultaInicial }: Props) {
+export default function ChatView({ salud, onConsulta, consultaInicial, panelOculto, onOcultarPanel }: Props) {
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const [texto, setTexto] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -214,7 +216,12 @@ export default function ChatView({ salud, onConsulta, consultaInicial }: Props) 
         </div>
       </div>
 
-      <PanelDerecho salud={salud} refreshKey={refreshKey} />
+      <PanelDerecho
+        salud={salud}
+        refreshKey={refreshKey}
+        oculto={panelOculto}
+        onOcultar={onOcultarPanel}
+      />
     </div>
   );
 }

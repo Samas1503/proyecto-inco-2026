@@ -3,6 +3,7 @@ import {
   BookOpen,
   History,
   MessageSquare,
+  PanelLeftClose,
   Wrench,
 } from "lucide-react";
 import type { Salud } from "../types";
@@ -24,19 +25,30 @@ interface Props {
   vista: Vista;
   onCambiar: (v: Vista) => void;
   salud: Salud | null;
-  abierta: boolean;
+  abierta: boolean; // apertura como overlay en mobile
+  oculta: boolean; // colapso total en desktop
+  onOcultar: () => void;
 }
 
-export default function Sidebar({ vista, onCambiar, salud, abierta }: Props) {
+export default function Sidebar({ vista, onCambiar, salud, abierta, oculta, onOcultar }: Props) {
   const online = salud?.estado === "ok";
   return (
-    <aside className={`sidebar ${abierta ? "abierta" : ""}`}>
+    <aside className={`sidebar ${abierta ? "abierta" : ""} ${oculta ? "oculta" : ""}`}>
       <div className="sidebar-brand">
         <div className="brand-avatar">🍽️</div>
         <div>
           <div className="brand-name">SBC</div>
           <div className="brand-sub">Inventarios gastronómicos</div>
         </div>
+        <button
+          type="button"
+          className="icon-btn sidebar-close"
+          onClick={onOcultar}
+          title="Ocultar menú"
+          aria-label="Ocultar menú"
+        >
+          <PanelLeftClose size={15} />
+        </button>
       </div>
 
       {NAV_PRINCIPAL.map(({ id, label, Icon }) => (

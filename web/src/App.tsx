@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Menu } from "lucide-react";
+import { Menu, PanelLeftOpen, PanelRight, PanelRightOpen } from "lucide-react";
 import { api } from "./api";
 import type { Salud } from "./types";
 import Sidebar, { type Vista } from "./components/Sidebar";
@@ -12,6 +12,18 @@ import ToolsView from "./components/ToolsView";
 const POLL_MS = 30_000;
 
 const VISTAS: Vista[] = ["chat", "sesiones", "knowledge", "analytics", "tools"];
+
+// Persistencia del colapso de sidebar/panel entre recargas.
+const LS_SIDEBAR = "sbc.sidebar.oculta";
+const LS_PANEL = "sbc.panel.oculto";
+
+function leerFlagLS(clave: string): boolean {
+  try {
+    return localStorage.getItem(clave) === "1";
+  } catch {
+    return false;
+  }
+}
 
 function paramsIniciales(): { vista: Vista; consulta?: string } {
   // Deep-links: ?v=analytics abre una vista; ?q=texto dispara una consulta.
@@ -26,6 +38,9 @@ export default function App() {
   const [vista, setVista] = useState<Vista>(inicial.vista);
   const [salud, setSalud] = useState<Salud | null>(null);
   const [menuAbierto, setMenuAbierto] = useState(false);
+  // Colapso de los paneles del shell (persistido en localStorage).
+  const [sidebarOculta, setSidebarOculta] = useState(() => leerFlagLS(LS_SIDEBAR));
+  const [panelOculto, setPanelOculto] = useState(() => leerFlagLS(LS_PANEL));
   const [refreshKey, setRefreshKey] = useState(0);
   const [ultimaConsultaId, setUltimaConsultaId] = useState<number | undefined>();
   const [toast, setToast] = useState<{ texto: string; error: boolean } | null>(null);
@@ -47,6 +62,19 @@ export default function App() {
     };
   }, []);
 
+  // Persistir el colapso de los paneles.
+  useEffect(() => {
+    try {
+      localStorage.setItem(LS_SIDEBAR, sidebarOculta ? "1" : "0");
+    } catch {}
+  }, [sidebarOculta]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LS_PANEL, panelOculto ? "1" : "0");
+    } catch {}
+  }, [panelOculto]);
+
   const mostrarToast = useCallback((texto: string, error = false) => {
     setToast({ texto, error });
     window.clearTimeout(toastTimer.current);
@@ -63,8 +91,14 @@ export default function App() {
     setMenuAbierto(false);
   };
 
+  const fabSidebarVisible = sidebarOculta;
+  const fabPanelVisible = panelOculto || vista !== "chat";
+  const fabPanelDeshabilitado = vista !== "chat";
+
   return (
-    <div className="app">
+    <div
+      className={`app ${sidebarOculta ? "sidebar-oculta" : ""} ${panelOculto ? "panel-oculto" : ""}`}
+    >
       <button
         className="menu-toggle"
         onClick={() => setMenuAbierto((v) => !v)}
@@ -76,11 +110,54 @@ export default function App() {
         className={`sidebar-backdrop ${menuAbierto ? "abierta" : ""}`}
         onClick={() => setMenuAbierto(false)}
       />
-      <Sidebar vista={vista} onCambiar={cambiar} salud={salud} abierta={menuAbierto} />
+      <Sidebar
+        vista={vista}
+        onCambiar={cambiar}
+        salud={salud}
+        abierta={menuAbierto}
+        oculta={sidebarOculta}
+        onOcultar={() => setSidebarOculta(true)}
+      />
 
       <main className="main">
+        {/* Reapertura del menú lateral: queda flotando cuando la sidebar está oculta. */}
+        <button
+          type="button"
+          className={`fab-toggle fab-izq ${fabSidebarVisible ? "visible" : ""}`}
+          onClick={() => setSidebarOculta(false)}
+          title="Mostrar menú"
+          aria-label="Mostrar menú"
+          aria-hidden={!fabSidebarVisible}
+          tabIndex={fabSidebarVisible ? 0 : -1}
+        >
+          <PanelLeftOpen size={17} />
+        </button>
+        {/* Reapertura del panel derecho: en vistas sin panel queda deshabilitado. */}
+        <button
+          type="button"
+          className={`fab-toggle fab-der ${fabPanelVisible ? "visible" : ""}`}
+          onClick={() => setPanelOculto(false)}
+          disabled={fabPanelDeshabilitado}
+          title={
+            fabPanelDeshabilitado
+              ? "El panel solo está disponible en la vista de chat"
+              : "Mostrar panel"
+          }
+          aria-label="Mostrar panel"
+          aria-hidden={!fabPanelVisible}
+          tabIndex={fabPanelVisible && !fabPanelDeshabilitado ? 0 : -1}
+        >
+          {fabPanelDeshabilitado ? <PanelRight size={17} /> : <PanelRightOpen size={17} />}
+        </button>
+
         {vista === "chat" && (
-          <ChatView salud={salud} onConsulta={onConsulta} consultaInicial={inicial.consulta} />
+          <ChatView
+            salud={salud}
+            onConsulta={onConsulta}
+            consultaInicial={inicial.consulta}
+            panelOculto={panelOculto}
+            onOcultarPanel={() => setPanelOculto(true)}
+          />
         )}
         {vista === "sesiones" && <SessionsView refreshKey={refreshKey} />}
         {vista === "knowledge" && <KnowledgeView />}

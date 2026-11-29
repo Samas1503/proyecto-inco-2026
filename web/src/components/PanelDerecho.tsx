@@ -6,7 +6,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Area, AreaChart, Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
-import { Activity, Cpu, PieChart as PieIcon } from "lucide-react";
+import { Activity, Cpu, PanelRightClose, PieChart as PieIcon } from "lucide-react";
 import { api } from "../api";
 import type { Estadisticas, Historial, Salud } from "../types";
 import { MODULOS, MODULO_ORDEN, moduloDeRegla } from "../domain";
@@ -14,6 +14,8 @@ import { MODULOS, MODULO_ORDEN, moduloDeRegla } from "../domain";
 interface Props {
   salud: Salud | null;
   refreshKey: number;
+  oculto: boolean; // colapso del panel (estado del shell)
+  onOcultar: () => void;
 }
 
 function sparklineDesde(hist: Historial | null): { dia: string; n: number }[] {
@@ -36,7 +38,7 @@ function sparklineDesde(hist: Historial | null): { dia: string; n: number }[] {
   return etiquetas.map((k) => ({ dia: k.slice(5), n: buckets.get(k) ?? 0 }));
 }
 
-export default function PanelDerecho({ salud, refreshKey }: Props) {
+export default function PanelDerecho({ salud, refreshKey, oculto, onOcultar }: Props) {
   const [stats, setStats] = useState<Estadisticas | null>(null);
   const [hist, setHist] = useState<Historial | null>(null);
   const online = salud?.estado === "ok";
@@ -64,7 +66,19 @@ export default function PanelDerecho({ salud, refreshKey }: Props) {
   const totalConsultas = stats?.total_consultas ?? hist?.consultas.length ?? 0;
 
   return (
-    <div className="panel-der">
+    <div className={`panel-der ${oculto ? "oculto" : ""}`}>
+      <div className="panel-toolbar">
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={onOcultar}
+          title="Ocultar panel"
+          aria-label="Ocultar panel"
+        >
+          <PanelRightClose size={15} />
+        </button>
+      </div>
+
       <div className="card">
         <div className="card-titulo"><Cpu size={13} /> Agente</div>
         <div className="fila">

@@ -70,6 +70,7 @@ input, textarea, select { font-family: inherit; }
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  position: relative; /* ancla de los fabs de reapertura */
 }
 
 /* ==========================================================================
@@ -86,6 +87,22 @@ input, textarea, select { font-family: inherit; }
   padding: 18px 12px;
   gap: 4px;
   z-index: 40;
+  /* Colapso: se anima margin-left (libera el espacio en el flex) +
+     un deslizamiento extra con transform + fade. En mobile la regla
+     de más abajo reemplaza esta transición por la del overlay. */
+  transition:
+    margin-left 0.32s cubic-bezier(0.32, 0.72, 0.35, 1),
+    transform 0.32s cubic-bezier(0.32, 0.72, 0.35, 1),
+    opacity 0.22s ease;
+}
+
+@media (min-width: 769px) {
+  .sidebar.oculta {
+    margin-left: calc(-1 * var(--sidebar-w));
+    transform: translateX(-20px);
+    opacity: 0;
+    pointer-events: none;
+  }
 }
 
 .sidebar-brand {
@@ -183,6 +200,84 @@ input, textarea, select { font-family: inherit; }
 }
 
 /* ==========================================================================
+   Controles de colapso del shell (sidebar / panel derecho)
+   ========================================================================== */
+
+/* botón fantasma de ícono, coherente con .boton-sec pero cuadrado */
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.icon-btn:hover {
+  background: var(--card-2);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.sidebar-close { margin-left: auto; }
+
+/* botones flotantes para reabrir: aparecen con fade+scale cuando el
+   panel correspondiente está oculto (clase .visible) */
+.fab-toggle {
+  position: absolute;
+  top: 14px;
+  z-index: 45;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(26, 31, 43, 0.92);
+  backdrop-filter: blur(6px);
+  color: var(--muted);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 14px rgba(3, 6, 14, 0.45);
+  opacity: 0;
+  transform: scale(0.8);
+  pointer-events: none;
+  transition:
+    opacity 0.25s ease 0.08s,
+    transform 0.25s cubic-bezier(0.32, 0.72, 0.35, 1) 0.08s,
+    color 0.15s,
+    border-color 0.15s;
+}
+
+.fab-toggle.visible {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.fab-toggle:hover { color: var(--text); border-color: var(--violet); }
+
+.fab-toggle.visible:disabled { opacity: 0.45; cursor: default; }
+.fab-toggle.visible:disabled:hover { color: var(--muted); border-color: var(--border); }
+
+.fab-izq { left: 14px; }
+.fab-der { right: 14px; }
+
+/* El contenido deja aire para el fab cuando el panel está oculto */
+.app.sidebar-oculta .chat-header { padding-left: 60px; }
+
+@media (min-width: 769px) {
+  .app.sidebar-oculta .vista { padding-left: 58px; }
+}
+
+.app.panel-oculto .chat-header { padding-right: 64px; }
+.app.panel-oculto .chat-col { border-right-color: transparent; }
+
+/* ==========================================================================
    Vista genérica
    ========================================================================== */
 
@@ -263,13 +358,13 @@ input, textarea, select { font-family: inherit; }
 
 .chat-layout {
   flex: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--panel-w);
+  display: flex;
   min-height: 0;
   overflow: hidden;
 }
 
 .chat-col {
+  flex: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -621,12 +716,37 @@ input, textarea, select { font-family: inherit; }
 /* --- panel derecho --- */
 
 .panel-der {
+  width: var(--panel-w);
+  flex-shrink: 0;
   overflow-y: auto;
-  padding: 18px 16px 30px;
+  overflow-x: hidden;
+  padding: 10px 16px 30px;
   display: flex;
   flex-direction: column;
   gap: 14px;
   background: rgba(13, 17, 23, 0.35);
+  /* Colapso: margin-right negativo (libera el espacio en el flex) +
+     deslizamiento con transform + fade — espejo de .sidebar.oculta. */
+  transition:
+    margin-right 0.32s cubic-bezier(0.32, 0.72, 0.35, 1),
+    transform 0.32s cubic-bezier(0.32, 0.72, 0.35, 1),
+    opacity 0.22s ease;
+}
+
+@media (min-width: 1025px) {
+  .panel-der.oculto {
+    margin-right: calc(-1 * var(--panel-w));
+    transform: translateX(20px);
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+/* fila superior del panel con el botón de colapso */
+.panel-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: -4px;
 }
 
 .stat-numero { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
@@ -961,8 +1081,8 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
 }
 
 @media (max-width: 1024px) {
-  .chat-layout { grid-template-columns: 1fr; overflow-y: auto; }
-  .chat-col { border-right: none; min-height: 60vh; }
+  .chat-layout { flex-direction: column; overflow-y: auto; }
+  .chat-col { border-right: none; min-height: 60vh; flex: initial; }
   .chat-header { flex-wrap: wrap; }
   /* el input queda pegado abajo mientras se scrollea la página completa */
   .chat-input {
@@ -973,11 +1093,16 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
     backdrop-filter: blur(8px);
   }
   .panel-der {
+    width: auto;
+    margin-right: 0;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
     align-items: start;
     border-top: 1px solid var(--border-soft);
   }
+  /* en columna el colapso del panel es directo: no hay borde lateral para deslizar */
+  .panel-der.oculto { display: none; }
+  .panel-toolbar { grid-column: 1 / -1; }
 }
 
 @media (max-width: 768px) {
@@ -991,6 +1116,10 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
   }
   .sidebar.abierta { transform: none; }
   .sidebar-backdrop.abierta { display: block; }
+  /* en mobile el menú lo maneja la hamburguesa + backdrop: se ocultan
+     el botón de colapso interno y el fab de reapertura de desktop */
+  .sidebar-close,
+  .fab-izq { display: none; }
   .chat-header { padding-left: 60px; }
   .vista { padding: 20px 16px 34px; }
   .msg.agente { width: 100%; }
@@ -999,4 +1128,10 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
 @media (max-width: 480px) {
   .form-grid { grid-template-columns: 1fr; }
   .chat-vacio h2 { font-size: 17px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .panel-der,
+  .fab-toggle { transition: none; }
 }
