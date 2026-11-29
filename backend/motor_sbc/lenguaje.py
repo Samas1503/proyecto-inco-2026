@@ -54,6 +54,9 @@ FRASES = {
     "frio": "M", "fria": "M", "hace frio": "M", "dia frio": "M",
     "temperatura fria": "M", "esta frio": "M",
     "quincena": "Q", "cobro": "Q", "cobraron": "Q", "fecha de cobro": "Q",
+    "fin de mes": "Q", "fines de mes": "Q", "fin del mes": "Q",
+    "recien cobrado": "Q", "cobro el sueldo": "Q", "sueldo": "Q",
+    "dia de pago": "Q", "pago": "Q",
     "soleado": "R", "sol": "R", "hace sol": "R", "dia soleado": "R",
     "calor": "R", "hace calor": "R",
     # --- clientes y reservas ---
@@ -136,10 +139,42 @@ def resolver_codigo(entrada):
     return FRASES.get(normalizar(entrada))
 
 
-# Longitudes de frase presentes en la tabla, de mayor a menor, para el
-# greedy longest-match.
-_LONGITUDES = sorted({len(frase.split()) for frase in FRASES}, reverse=True)
-_MAX_LONGITUD = max(_LONGITUDES)
+# Palabras de relleno: se eliminan tanto del texto como de las frases antes
+# de matchear, de modo que "estamos a fin de mes" equivale a "fin de mes" y
+# "la competencia está alta" a "competencia alta". NUNCA incluir negadores
+# ("no", "sin") ni verbos que forman parte de frases clave ("tengo").
+RELLENO = {
+    "el", "la", "los", "las", "un", "una", "unos", "unas",
+    "de", "del", "en", "y", "o", "a", "al", "por", "para", "con",
+    "es", "son", "soy", "eres", "somos", "ser", "esta", "estan", "estoy",
+    "estamos", "hoy", "que", "se", "me", "te", "mi", "tu", "su", "lo",
+    "hay", "muy", "mas", "hace", "tambien", "ademas", "pero",
+}
+
+
+def _comprimir(tokens):
+    """Elimina relleno conservando (token, índice original)."""
+    return [(tok, i) for i, tok in enumerate(tokens) if tok not in RELLENO]
+
+
+# Tabla comprimida: frase sin relleno -> código. Se construye una vez.
+# Colisiones entre códigos DISTINTOS serían ambigüedad real y se detectan.
+_FRASES_COMPRIMIDAS = {}
+for _frase, _codigo in FRASES.items():
+    _comp = " ".join(tok for tok, _i in _comprimir(_frase.split()))
+    if not _comp:
+        continue
+    _existente = _FRASES_COMPRIMIDAS.get(_comp)
+    if _existente is not None and _existente != _codigo:
+        raise RuntimeError(
+            f"Colisión de frases comprimidas: '{_frase}' -> {_codigo} "
+            f"choca con '{_comp}' -> {_existente}")
+    _FRASES_COMPRIMIDAS.setdefault(_comp, _codigo)
+
+# Longitudes de frase comprimida, de mayor a menor, para el greedy
+# longest-match.
+_LONGITUDES = sorted({len(comp.split()) for comp in _FRASES_COMPRIMIDAS},
+                     reverse=True)
 
 
 def parsear(texto):
@@ -157,19 +192,29 @@ def parsear(texto):
     "domingo por la tarde" no dispara también el match corto de "domingo".
     """
     tokens = tokenizar(texto)
+    comprimido = _comprimir(tokens)   # [(token, índice_original)]
+    solo_tokens = [tok for tok, _i in comprimido]
 
-    # Primera pasada: todos los matches posibles en todas las posiciones,
-    # sin consumir tokens.
+    # Primera pasada: todos los matches posibles sobre el flujo COMPRIMIDO,
+    # sin consumir tokens. El índice de cada match se guarda en ambos
+    # espacios: comprimido (para solapamiento) y original (para negación y
+    # para reportar la frase superficial que vio el usuario).
     candidatos = []
-    for i in range(len(tokens)):
+    for i in range(len(solo_tokens)):
         for longitud in _LONGITUDES:
-            if longitud > len(tokens) - i:
+            if longitud > len(solo_tokens) - i:
                 continue
-            frase = " ".join(tokens[i:i + longitud])
-            codigo = FRASES.get(frase)
+            comp = " ".join(solo_tokens[i:i + longitud])
+            codigo = _FRASES_COMPRIMIDAS.get(comp)
             if codigo:
-                candidatos.append({"codigo": codigo, "frase": frase,
-                                   "inicio": i, "fin": i + longitud})
+                orig_inicio = comprimido[i][1]
+                orig_fin = comprimido[i + longitud - 1][1] + 1
+                candidatos.append({
+                    "codigo": codigo,
+                    "frase": " ".join(tokens[orig_inicio:orig_fin]),
+                    "inicio": i, "fin": i + longitud,           # espacio comprimido
+                    "orig_inicio": orig_inicio, "orig_fin": orig_fin,
+                })
 
     # Selección global: gana la frase MÁS LARGA aunque empiece después
     # ("domingo por la tarde" len 4 le gana a "es domingo" len 2, evitando
@@ -177,26 +222,28 @@ def parsear(texto):
     # A igual longitud, gana la que aparece primero en el texto.
     candidatos.sort(key=lambda m: (-(m["fin"] - m["inicio"]), m["inicio"]))
     aceptados = []
-    ocupadas = set()
+    ocupadas = set()          # índices comprimidos (solapamiento de matches)
+    ocupadas_orig = set()     # índices originales (exclusión en ventana de negación)
     for m in candidatos:
         span = set(range(m["inicio"], m["fin"]))
         if span & ocupadas:
             continue
         ocupadas |= span
+        ocupadas_orig |= set(range(m["orig_inicio"], m["orig_fin"]))
         aceptados.append(m)
-    aceptados.sort(key=lambda m: m["inicio"])
+    aceptados.sort(key=lambda m: m["orig_inicio"])
 
     # Segunda pasada: negación. Un negador invalida la frase si está en la
     # ventana previa Y no fue consumido por otro match ("no tengo carne":
     # el "no" pertenece al match de crisis, no niega a "carne").
     reconocidos, negados = [], []
     for m in aceptados:
-        inicio = m["inicio"]
+        inicio = m["orig_inicio"]
+        # ventana en tokens ORIGINALES, excluyendo los consumidos por matches
+        # ("no tengo carne": el "no" pertenece al match de crisis y no niega
+        # a "carne")
         ventana = [tokens[j] for j in range(max(0, inicio - VENTANA_NEGACION), inicio)
-                   if j not in ocupadas or j >= inicio]
-        # nota: j < inicio siempre en el rango; se excluyen índices consumidos
-        ventana = [tokens[j] for j in range(max(0, inicio - VENTANA_NEGACION), inicio)
-                   if j not in ocupadas]
+                   if j not in ocupadas_orig]
         entrada = {"codigo": m["codigo"], "frase": m["frase"], "posicion": inicio}
         if any(palabra in NEGADORES for palabra in ventana):
             negados.append(entrada)
