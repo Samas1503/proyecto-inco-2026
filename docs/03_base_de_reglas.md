@@ -1,53 +1,78 @@
-# 📋 Base de Reglas Lógicas de Producción
+# 03 – Base de Reglas de Producción
 
-La Base de Conocimiento del SBC está compuesta por **30 reglas de producción formales**, divididas en 5 módulos operativos:
+La base contiene **30 reglas** organizadas en cinco módulos. La implementación completa está en:
 
----
+* `implementacion/reglas_modulos_a_b.py` → R1–R18, clase `MotorModulosAB`;
+* `implementacion/reglas_modulos_c_d_e.py` → R19–R30, clase `MotorModulosCDE`;
+* `implementacion/motor_completo.py` → integración en `MotorCompleto`.
 
-## 🟢 Módulo A: Predicción de Demanda y Oferta de Menú
-* **$R_1$:** Si Día es Fin de semana ($A$) o Día es Domingo ($B$) $\implies$ Aumentar compra de mercadería ($C$) y Surtir para mañana, tarde y noche ($D$).
-* **$R_2$:** Si Evento es Partido Boca/River ($E$) $\implies$ Planificar turnos temprano y tarde ($F$).
-* **$R_3$:** Si Evento es Partido Boca/River ($E$) $\implies$ Comprar bebidas de forma gradual ($G$) y No de golpe ($H$).
-* **$R_4$:** Si Evento es Desfile 23 de Agosto ($I$) y Competencia es Alta ($J$) $\implies$ Reducir expectativa de demanda ($K$) y Evitar sobrestock ($L$).
-* **$R_5$:** Si Temperatura es frío ($M$) $\implies$ Ofrecer menú caliente y sopas ($N$).
-* **$R_6$:** Si Temperatura es frío ($M$) $\implies$ Mantener menú habitual ($O$) y Ofrecer sándwiches y pizzas ($P$).
-* **$R_7$:** Si Fecha es quincena ($Q$), Clima es soleado ($R$) y Reservas son grupos grandes ($S$) $\implies$ Comportamiento es Alta Bebida y Baja Comida ($T$).
-* **$R_8$:** Si Comportamiento es Alta Bebida y Baja Comida ($T$) $\implies$ Aumentar compra de destilados y snacks ($U$).
-* **$R_9$:** Si Comportamiento es Alta Bebida y Baja Comida ($T$) $\implies$ Reducir compra de vegetales ($V$).
-* **$R_{10}$:** Si Tipo de cliente es Familia ($W$) $\implies$ Preferencia es Menú al plato ($X$).
-* **$R_{11}$:** Si Tipo de cliente es Jóvenes ($Y$) $\implies$ Preferencia es Bebidas y sándwiches ($Z$).
+## Módulo A – Predicción de demanda y menú
 
----
+| Regla | Forma lógica | Significado |
+|---|---|---|
+| R1 | `A ∨ B → C ∧ D` | Fin de semana o domingo: aumentar compra y surtir mañana, tarde y noche. |
+| R2 | `E → F` | Partido Boca/River: planificar turnos temprano y tarde. |
+| R3 | `E → G ∧ H` | Partido Boca/River: comprar bebidas gradualmente, no de golpe. |
+| R4 | `I ∧ J → K ∧ L` | Desfile y competencia alta: reducir expectativa y evitar sobrestock. |
+| R5 | `M → N` | Frío: ofrecer menú caliente/sopas. |
+| R6 | `M → O ∧ P` | Frío: mantener menú habitual y ofrecer sándwiches/pizzas. |
+| R7 | `Q ∧ R ∧ S → T` | Quincena, sol y grupos grandes: alta bebida y baja comida. |
+| R8 | `T → U` | Alta bebida: aumentar destilados y snacks. |
+| R9 | `T → V` | Alta bebida/baja comida: reducir vegetales. |
+| R10 | `W → X` | Cliente familia: preferencia por menú al plato. |
+| R11 | `Y → Z` | Cliente joven: preferencia por bebidas y sándwiches. |
 
-## 🟡 Módulo B: Adquisición, Prioridades y Proveedores
-* **$R_{12}$:** Si Producto es Cerveza ($AA$) $\implies$ Prioridad de compra es Alta y Rotación muy rápida ($AB$).
-* **$R_{13}$:** Si Producto es Pre-pizza, Queso, Jamón o Salsa ($AC$) $\implies$ Prioridad de compra es Alta y Rotación rápida ($AD$).
-* **$R_{14}$:** Si Tarea es Compra Diaria ($AE$) $\implies$ Desplazarse a mercados favoritos ($AF$).
-* **$R_{15}$:** Si Tarea es Compra Diaria ($AE$) $\implies$ Pagar con Efectivo, Transferencia o Tarjeta ($AG$).
-* **$R_{16}$:** Si Dueña no está disponible ($AH$) $\implies$ Delegar compra a Encargada de caja ($AI$).
-* **$R_{17}$:** Si Producto es Hielo ($AJ$) o Cerveza ($AA$) $\implies$ Origen de compra son Proveedores Fijos ($AK$).
-* **$R_{18}$:** Si Local favorito no sostiene precio ($AL$) y Otro local tiene precio más barato ($AM$) $\implies$ Cambiar de local/proveedor ($AN$).
+## Módulo B – Compras y proveedores
 
----
+| Regla | Forma lógica | Significado |
+|---|---|---|
+| R12 | `AA → AB` | Cerveza: prioridad alta y rotación muy rápida. |
+| R13 | `AC → AD` | Pre-pizza/queso/jamón/salsa: prioridad alta y rotación rápida. |
+| R14 | `AE → AF` | Compra diaria: ir a mercados favoritos. |
+| R15 | `AE → AG` | Compra diaria: pagar con efectivo, transferencia o tarjeta. |
+| R16 | `AH → AI` | Dueña no disponible: delegar compra en encargada de caja. |
+| R17 | `AJ ∨ AA → AK` | Hielo o cerveza: comprar a proveedores fijos. |
+| R18 | `AL ∧ AM → AN` | Si el local favorito no sostiene precio y otro es más barato: cambiar proveedor. |
 
-## 🔵 Módulo C: Almacenamiento y Conservación
-* **$R_{19}$:** Si Producto es Bebida Blanca, Gaseosa o Vino ($AO$) $\implies$ Destino de almacenamiento es Depósito ($AP$).
-* **$R_{20}$:** Si Ingresa mercadería nueva ($AQ$) $\implies$ Ubicar nuevo atrás y viejo adelante según PEPS/FIFO ($AR$).
-* **$R_{21}$:** Si Producto es Carne o Comida Diaria ($AS$) $\implies$ Tiempo de guardado corto y compra diaria ($AT$).
-* **$R_{22}$:** Si Producto es Carne fresca ($AU$) $\implies$ Separar en porciones con folex ($AV$) y Habilitar estado carne en folex ($AW$).
-* **$R_{23}$:** Si Producto es Carne en folex ($AW$) $\implies$ Congelar inmediatamente ($AX$).
-* **$R_{24}$:** Si Ingresa comanda de Carne ($AY$) $\implies$ Sacar porción congelada directo a plancha ($AZ$).
-* **$R_{25}$:** Si Llega mercadería al local ($BA$) $\implies$ Acomodar lugares y conservar para horas pico ($BB$).
+## Módulo C – Almacenamiento y conservación
 
----
+| Regla | Forma lógica | Significado |
+|---|---|---|
+| R19 | `AO → AP` | Bebidas blancas/gaseosas/vino: almacenar en depósito. |
+| R20 | `AQ → AR` | Mercadería nueva: aplicar PEPS/FIFO, nuevo atrás y viejo adelante. |
+| R21 | `AS → AT` | Carne/comida diaria: guardado corto y compra diaria. |
+| R22 | `AU → AV ∧ AW` | Carne: separar en porciones con folex y registrar el estado intermedio “carne en folex”. |
+| R23 | `AW → AX` | Carne en folex: congelar. |
+| R24 | `AY → AZ` | Comanda de carne: sacar porción congelada directo a plancha. |
+| R25 | `BA → BB` | Llega mercadería: acomodar y conservar para horas pico. |
 
-## 🔴 Módulo D: Operación en Servicio y Control de Crisis
-* **$R_{26}$:** Si Momento es Crítico y Falta Insumo ($BC$) y Negocios cercanos abiertos ($BD$) $\implies$ Mandar empleado a comprar de urgencia ($BE$).
-* **$R_{27}$:** Si Momento es Crítico y Falta Insumo ($BC$), Día es Domingo tarde ($BF$) y Carnicerías cerradas ($BG$) $\implies$ Dar de baja producto y ofrecer alternativa gastronómica ($BH$).
+La conclusión `AW` de R22 es una decisión de implementación documentada en el informe final: evita el deadlock entre “carne” y “congelar”.
 
----
+## Módulo D – Crisis operativas
 
-## 🟣 Módulo E: Control de Mermas y Ajuste de Precios
-* **$R_{28}$:** Si Color de carne es oscuro ($BI$) $\implies$ Separar de venta y cocinar para animales de la calle ($BJ$).
-* **$R_{29}$:** Si Aumenta costo de carne ($BK$) $\implies$ Aumenta precio de venta del plato ($BL$).
-* **$R_{30}$:** Si Aumenta costo de bebida ($BM$) $\implies$ Mantener precio de venta de bebida para fidelizar ($BN$).
+| Regla | Forma lógica | Significado |
+|---|---|---|
+| R26 | `BC ∧ BD → BE` | Faltante crítico y negocios cercanos abiertos: mandar empleado a comprar. |
+| R27 | `BC ∧ BF ∧ BG → BH` | Faltante crítico, domingo por la tarde y carnicerías cerradas: dar de baja y ofrecer alternativa. |
+
+R27 tiene mayor prioridad que R26, pero no la inhibe lógicamente. En escenarios mixtos ambas pueden dispararse; ver `docs/06`.
+
+## Módulo E – Mermas y ajuste de precios
+
+| Regla | Forma lógica | Significado |
+|---|---|---|
+| R28 | `BI → BJ` | Carne oscura: separarla de venta y cocinarla para animales de la calle. |
+| R29 | `BK → BL` | Aumenta costo de carne: aumentar precio del plato. |
+| R30 | `BM → BN` | Aumenta costo de bebida: mantener precio de venta. |
+
+## Control de ejecución implementado
+
+* Cada regla incluye una guarda `NOT` sobre su conclusión simbólica.
+* Las prioridades reproducen el orden esperado de los casos formales.
+* R28 tiene prioridad máxima por seguridad alimentaria.
+* R27 tiene prioridad superior a R26 porque representa la decisión más restrictiva en crisis.
+* `motor.run(steps=500)` actúa como tope operativo de seguridad.
+
+## Correspondencia código/formalización
+
+Las funciones de reglas usan nombres `rNN_descripcion`, lo que permite al módulo de explicación asociarlas con el número formal. La tabla usa numeración humana R1–R30; el informe también muestra etiquetas internas tipo `R_A`, `R_E`, etc., generadas por el módulo de explicación.

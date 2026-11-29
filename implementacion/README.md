@@ -1,84 +1,75 @@
-# Implementación del Trabajo de Campo – Inteligencia del Conocimiento (InCo)
-## Punto 2: Arquitecto de Base de Hechos (Modelado de Marcos / Frames)
+# Implementación del Trabajo de Campo – InCo 2026
 
-Este directorio contiene la solución completa y ejecutable correspondiente al **Punto 2** de la división de tareas del Trabajo de Campo:
+Este directorio contiene el motor completo del Sistema Basado en Conocimiento y los cuadernos de trabajo.
 
-* **Responsable:** Arquitecto de Base de Hechos
-* **Objetivo:** Traducir el diccionario formal de 66 proposiciones ($A$ a $BN$) y el diseño del inventario del experto gastronómico a código ejecutable en Python utilizando la librería `experta` bajo la teoría de Marcos (*Frames*) de Marvin Minsky.
+## Archivos
 
----
+| Archivo | Responsabilidad |
+|---|---|
+| `marcos.py` | Diccionario de 66 proposiciones, marcos de Minsky, aliases de hechos, cargadores de los tres casos y parche de compatibilidad de Experta en Python 3.10+. |
+| `reglas_modulos_a_b.py` | Reglas R1–R18: demanda/menú y compras/proveedores. Define `MotorModulosAB`. |
+| `reglas_modulos_c_d_e.py` | Reglas R19–R30: almacenamiento, crisis, mermas y precios. Define `MotorModulosCDE`. |
+| `motor_completo.py` | Une los módulos por herencia múltiple en `MotorCompleto` e instrumenta sus reglas. |
+| `explicacion.py` | Catálogo de justificaciones, captura de traza, alertas R27/R28 y resumen de decisiones. |
+| `interfaz.py` | Interfaz de consola: casos formales, carga interactiva y detalle técnico. |
+| `test_casos.py` | Pruebas automatizadas de trazabilidad, deadlock, duplicación y cobertura de R1–R30. |
+| `IC2026 - Trabajo de Campo - G2.ipynb` | Cuaderno principal actualizado con desarrollo, integración y pruebas. |
+| `main.ipynb` | Alias actualizado del cuaderno principal. |
+| `Punto2_Arquitecto_Base_Hechos.ipynb` | Snapshot histórico del desarrollo del Punto 2; el cuaderno vigente es el principal. |
 
-## 📂 Contenido del Directorio
+## Ejecución de consola
 
-1. **[`IC2026 - Trabajo de Campo - G2.ipynb`](file:///home/samas1503/Descargas/materias/inco/Trabajo%20de%20Campo/implementacion/IC2026%20-%20Trabajo%20de%20Campo%20-%20G2.ipynb)** (y su alias **[`main.ipynb`](file:///home/samas1503/Descargas/materias/inco/Trabajo%20de%20Campo/implementacion/main.ipynb)**):
-   * Cuaderno principal unificado del proyecto con la Base de Hechos (Punto 2) y la integración de las Reglas C, D y E (Punto 4 - Jona).
-2. **[`Punto2_Arquitecto_Base_Hechos.ipynb`](file:///home/samas1503/Descargas/materias/inco/Trabajo%20de%20Campo/implementacion/Punto2_Arquitecto_Base_Hechos.ipynb)**:
-   * Notebook interactivo para **Google Colab** con la Base de Hechos, compatibilidad Python 3.10+, y la corrección con `NOT(HechoSimbolico(...))` para evitar dobles disparos en las reglas de prueba (R5, R6 y R10).
-3. **[`marcos.py`](file:///home/samas1503/Descargas/materias/inco/Trabajo%20de%20Campo/implementacion/marcos.py)**:
-   * Módulo independiente de Python con los Marcos de Minsky y cargadores de Memoria de Trabajo Inicial.
-4. **[`reglas_modulos_c_d_e.py`](file:///home/samas1503/Descargas/materias/inco/Trabajo%20de%20Campo/implementacion/reglas_modulos_c_d_e.py)**:
-   * Módulo independiente con la implementación de las Reglas 19 a 30 (Almacenamiento, Crisis Domingo Tarde y Mermas) desarrollada por Jonatan Perez Apumaita (Punto 4).
-3. **[`marcos.py`](file:///home/samas1503/Descargas/materias/inco/Trabajo%20de%20Campo/implementacion/marcos.py)**:
-   * Módulo independiente de Python listo para ser importado por los **Puntos 3 y 4 (Ingenieros de Reglas Lógicas 1 y 2)** y el **Punto 5 (Desarrollador de Interfaz)**.
-
----
-
-## 🏗️ Arquitectura de Marcos de Conocimiento (*Frames*)
-
-Se implementó un diseño **híbrido semántico-proposicional**:
-
-| Clase de Marco | Concepto del Dominio | Ranuras Principales (*Slots*) | Proposiciones Asociadas |
-|---|---|---|---|
-| `MarcoContexto` / `Contexto` | Entorno y Calendario | `dia`, `temperatura`, `clima`, `es_quincena`, `evento`, `competencia`, `horario_critico` | $A, B, E, I, J, M, Q, R, BF$ |
-| `MarcoCliente` / `Cliente` | Demanda y Comensales | `tipo`, `reservas`, `comportamiento`, `preferencia` | $S, T, W, X, Y, Z$ |
-| `MarcoInsumo` / `Insumo` | Productos e Inventario | `nombre`, `categoria`, `estado`, `rotacion`, `aumento_costo_carne`, `aumento_costo_bebida`, `stock_critico` | $AA, AC, AJ, AO, AS, AU, AW, BI, BK, BM$ |
-| `MarcoProveedor` / `Proveedor` | Abastecimiento y Mercados | `tipo`, `carnicerias_abiertas`, `cercanos_abiertos`, `sostiene_precio`, `precio_mas_barato` | $AK, AL, AM, BD, BG$ |
-| `MarcoOperacion` / `Operacion` | Operatoria y Crisis | `tarea`, `comanda`, `duena_disponible`, `quiebre_stock_critico` | $AE, AH, AQ, AY, BA, BC$ |
-| `HechoSimbolico` | Proposicional Directo | `codigo`, `desc`, `valor` | Las 66 proposiciones ($A \dots BN$) |
-
----
-
-## 🚀 Cómo consumir este módulo en los siguientes puntos
-
-### Para los Ingenieros de Reglas (Puntos 3 y 4):
-En sus respectivos módulos de reglas, pueden importar directamente las clases y los hechos:
-
-```python
-from marcos import Rule, Contexto, Cliente, Insumo, Proveedor, Operacion, HechoSimbolico, OR, AND
-
-# Regla usando atributos del marco semántico:
-@Rule(Contexto(temperatura="frio"))
-def regla_menu_caliente(self):
-    print("Sugerencia: Ofrecer sopas por baja temperatura.")
-
-# O regla usando equiparación proposicional directa (código formal):
-@Rule(HechoSimbolico(codigo="M"))
-def regla_menu_caliente_simbolica(self):
-    print("Sugerencia: Ofrecer sopas (Proposición M).")
+```bash
+pip install frozendict==1.2 experta==1.9.4
+cd implementacion
+python interfaz.py
+python interfaz.py --caso 1
+python interfaz.py --caso 2
+python interfaz.py --caso 3
+python interfaz.py --caso 1 --detalle
 ```
 
-### Para el Validador de Casos y Pruebas (Punto 6):
-Pueden cargar inmediatamente los escenarios formales de prueba de la Actividad 4:
+El menú permite:
 
-```python
-from marcos import cargar_caso_1, cargar_caso_2, cargar_caso_3
+1. ejecutar el Caso 1 (`M,W`);
+2. ejecutar el Caso 2 (`Q,R,S`);
+3. ejecutar el Caso 3 (`BC,BF,BG`);
+4. responder preguntas del día y cargar un escenario combinado;
+5. activar/desactivar el detalle técnico.
 
-# Inyectar el Caso 1 en el motor:
-hechos = cargar_caso_1()
-for h in hechos:
-    motor.declare(h)
-motor.run()
+## Pruebas
+
+```bash
+cd implementacion
+python test_casos.py
 ```
 
----
+Resultado esperado: 6 pruebas en estado `OK`.
 
-## ⚙️ Compatibilidad y Ejecución Local / Google Colab
+## Uso programático
 
-1. **En Google Colab:**
-   * La primera celda del notebook ejecuta automáticamente:
-     ```python
-     !pip install frozendict experta --quiet
-     ```
-   * Aplica un parche dinámico para que `collections.Mapping` (requerido internamente por `experta`) funcione sin incompatibilidades en Python 3.10+.
-2. **En Entorno Local (sin Experta instalada):**
-   * El archivo `marcos.py` cuenta con un fallback de seguridad en Python puro que permite importar las clases y correr los tests estructurales sin lanzar excepciones.
+```python
+from marcos import cargar_caso_1
+from motor_completo import MotorCompleto
+from explicacion import reiniciar, resumen
+
+motor = MotorCompleto()
+motor.reset()
+reiniciar()
+for hecho in cargar_caso_1():
+    motor.declare(hecho)
+motor.run(steps=500)
+resumen()
+```
+
+Importante: `cargar_caso_N()` **devuelve** la lista de hechos iniciales; no los declara por sí mismo.
+
+## Compatibilidad
+
+* Python 3.8+; probado en Python 3.12.
+* `experta==1.9.4` requiere `frozendict==1.2`.
+* En Python 3.10+ debe importarse `marcos.py` antes que Experta para aplicar el parche de `collections.Mapping`.
+
+## Nota de diseño
+
+Las reglas aceptan simultáneamente hechos de marco y hechos simbólicos. Por ejemplo, R5 puede activarse por `Contexto(temperatura="frio")` o por `HechoSimbolico(codigo="M")`. Cada regla usa una guarda `NOT` sobre su conclusión para evitar dobles disparos cuando ambas representaciones están presentes.

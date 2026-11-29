@@ -1,62 +1,121 @@
-# 🏛️ Arquitectura del Sistema Basado en Conocimiento
+# 01 – Arquitectura del Sistema Basado en Conocimiento
 
-El **Sistema Basado en Conocimiento (SBC)** desarrollado para la cátedra de Inteligencia del Conocimiento (InCo 2026) tiene como finalidad emular el razonamiento heurístico del experto gastronómico en la toma de decisiones diarias sobre compra, conservación y mitigación de desperdicios de mercadería.
+## 1. Propósito
 
----
+El sistema asiste la operación diaria de un restaurante recomendando acciones de compra, almacenamiento, manipulación de insumos, respuesta ante crisis y ajuste de precios. El conocimiento proviene de educciones realizadas con la encargada/experta del dominio.
 
-## 🧩 Componentes Principales del SBC
+El sistema no calcula cantidades numéricas de inventario: infiere **decisiones cualitativas** a partir del contexto, la clientela, la operación, los proveedores y el estado de insumos.
 
-El sistema sigue la arquitectura clásica de un **Sistema de Producción** moderno con integración orientada a objetos:
+## 2. Decisión de inferencia
+
+Se adoptó **encadenamiento hacia adelante** porque la operatoria parte de observaciones del día:
 
 ```text
-  ┌─────────────────────────────────────────────────────────────┐
-  │                    INTERFAZ DE USUARIO                      │
-  │     (Frontend en Streamlit / Notebook Google Colab)         │
-  └──────────────────────────────┬──────────────────────────────┘
-                                 │ Hechos de entrada / Consultas
-                                 ▼
-  ┌─────────────────────────────────────────────────────────────┐
-  │               MOTOR DE INFERENCIA (EXPERTA)                 │
-  │                                                             │
-  │   ┌────────────────────┐          ┌─────────────────────┐   │
-  │   │ MEMORIA DE TRABAJO │          │ AGENDA (CONFLICTO)  │   │
-  │   │  (Base de Hechos)  │◄────────►│ Resolución Salience │   │
-  │   │  Marcos y Símbolos │          │   Mínimo Subíndice  │   │
-  │   └─────────┬──────────┘          └──────────┬──────────┘   │
-  │             │                                │              │
-  │             ▼                                ▼              │
-  │   ┌─────────────────────────────────────────────────────┐   │
-  │   │             RED RETE DE EQUIPARACIÓN                │   │
-  │   └─────────────────────────▲───────────────────────────┘   │
-  │                             │                               │
-  │   ┌─────────────────────────┴───────────────────────────┐   │
-  │   │             BASE DE CONOCIMIENTO (REGLAS)           │   │
-  │   │   Módulos A, B (Punto 3) y Módulos C, D, E (Punto 4)│   │
-  │   └─────────────────────────────────────────────────────┘   │
-  └──────────────────────────────┬──────────────────────────────┘
-                                 │
-                                 ▼
-  ┌─────────────────────────────────────────────────────────────┐
-  │                   MÓDULO DE EXPLICACIÓN                     │
-  │     (Traza paso a paso de reglas disparadas y motivos)      │
-  └─────────────────────────────────────────────────────────────┘
+hechos observables → reglas aplicables → nuevos hechos/decisiones → nuevas reglas aplicables
 ```
 
----
+No se parte de una hipótesis a demostrar, por lo que el encadenamiento hacia atrás no era el formalismo natural. La implementación usa **Experta 1.9.4**, un motor de producción inspirado en CLIPS con memoria de trabajo, agenda, red Rete, prioridades `salience` y condiciones `AND/OR/NOT`.
 
-## ⚙️ Principios Arquitectónicos Clave
+## 3. Representación híbrida
 
-### 1. Paradigma de Inferencia Dirigido por Datos (*Data-Driven*)
-El restaurante no opera buscando validar una hipótesis fija (*backward chaining*), sino que reacciona continuamente ante el flujo de eventos del entorno (temperatura del día, tipo de cliente presente, quiebre de stock un domingo por la tarde). Por tanto, la arquitectura utiliza **Encadenamiento Hacia Adelante (*Forward Chaining*)** nativo impulsado por la red Rete.
+El sistema combina dos niveles:
 
-### 2. Representación Híbrida del Conocimiento
-Para superar la rigidez de las proposiciones atómicas sin perder compatibilidad con el diseño teórico de la Actividad 4:
-* **Marcos Semánticos (Teoría de Minsky):** Agrupan atributos contextuales en entidades coherentes (`MarcoContexto`, `MarcoCliente`, `MarcoInsumo`, `MarcoProveedor`, `MarcoOperacion`).
-* **Hechos Simbólicos (`HechoSimbolico`):** Replican directamente los códigos atómicos ($A \dots BN$), permitiendo que las reglas puedan dispararse tanto por atributos ricos como por código proposicional.
+1. **Marcos de Minsky** (`MarcoContexto`, `MarcoCliente`, `MarcoInsumo`, `MarcoProveedor`, `MarcoOperacion`), que agrupan ranuras del dominio.
+2. **Proposiciones simbólicas** (`HechoSimbolico`), que representan directamente los códigos formales `A–BN`.
 
-### 3. Modularidad y Desacoplamiento
-El motor está compuesto por mixins independientes:
-* **Base de Hechos y Marcos:** Desarrollado en [`implementacion/marcos.py`](../implementacion/marcos.py) (Punto 2).
-* **Módulos A y B (Predicción y Compras):** Responsabilidad del Punto 3.
-* **Módulos C, D y E (Conservación, Crisis y Mermas):** Desarrollado en [`implementacion/reglas_modulos_c_d_e.py`](../implementacion/reglas_modulos_c_d_e.py) (Punto 4).
-* **Frontend Web:** Desarrollado en [`frontend/app.py`](../frontend/app.py) (Punto 5).
+Las reglas aceptan ambas representaciones. Por ejemplo, R5 se activa por:
+
+```python
+Contexto(temperatura="frio")
+# o
+HechoSimbolico(codigo="M")
+```
+
+Esto permitió trabajar en paralelo la formalización proposicional y el modelo semántico de marcos.
+
+## 4. Arquitectura de archivos
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│ Interfaces                                                   │
+│  implementacion/interfaz.py     consola                      │
+│  frontend/app.py                Streamlit                    │
+└───────────────────────┬──────────────────────────────────────┘
+                        │ construyen/declaran hechos
+┌───────────────────────▼──────────────────────────────────────┐
+│ Motor unificado                                              │
+│  implementacion/motor_completo.py                            │
+│  class MotorCompleto(MotorModulosCDE, MotorModulosAB)        │
+└───────────────┬───────────────────────────────┬──────────────┘
+                │                               │
+┌───────────────▼───────────────┐   ┌───────────▼──────────────┐
+│ reglas_modulos_a_b.py         │   │ reglas_modulos_c_d_e.py  │
+│ R1–R18                        │   │ R19–R30                  │
+│ demanda, compras, proveedores │   │ stock, crisis, mermas    │
+└───────────────┬───────────────┘   └───────────┬──────────────┘
+                └───────────────┬───────────────┘
+┌───────────────────────────────▼──────────────────────────────┐
+│ marcos.py                                                    │
+│ diccionario A–BN, marcos, aliases, cargadores WM0, parche    │
+└───────────────────────────────┬──────────────────────────────┘
+                                │ instrumenta reglas
+┌───────────────────────────────▼──────────────────────────────┐
+│ explicacion.py                                               │
+│ catálogo de premisas/conclusiones, traza, resumen, alertas   │
+└──────────────────────────────────────────────────────────────┘
+```
+
+## 5. Ciclo de ejecución
+
+1. La interfaz construye hechos de marco y/o proposiciones.
+2. `MotorCompleto.reset()` limpia memoria y agenda.
+3. `explicacion.reiniciar()` limpia la traza de explicación.
+4. La interfaz declara los hechos con `motor.declare(...)`.
+5. `motor.run(steps=500)` ejecuta el ciclo de producción:
+   * equiparación;
+   * formación del conjunto de conflicto;
+   * resolución por prioridad/refracción;
+   * disparo y aserción de conclusiones.
+6. El módulo de explicación registra cada disparo en `ESTADO.traza`.
+7. La interfaz muestra traza, proposiciones deducidas y memoria final.
+
+El tope `steps=500` es una protección operativa ante bucles accidentales introducidos por reglas futuras.
+
+## 6. Resolución de conflictos y anti-duplicación
+
+Dos mecanismos conviven:
+
+* `salience`: ordena reglas críticas y reproduce las trazas esperadas. R28 y R1 usan prioridad 20; R27 usa 15 y se antepone a R26 (10).
+* `NOT(HechoSimbolico(codigo=<conclusión>))`: impide que una regla se reactive cuando su conclusión ya está en memoria.
+
+La guarda es necesaria porque una misma premisa puede existir como marco y como proposición simultáneamente.
+
+## 7. Explicabilidad
+
+`explicacion.instrumentar(MotorCompleto)` envuelve las funciones decoradas con `@Rule` sin modificar los módulos. Cuando una regla se dispara:
+
+1. ejecuta la acción original;
+2. captura su mensaje técnico;
+3. imprime/registra una explicación legible;
+4. marca R27 y R28 como alertas;
+5. acumula la traza para el resumen final.
+
+La explicación es estática: el catálogo se mantiene manualmente en paralelo a las reglas.
+
+## 8. Interfaces
+
+### Consola
+
+`implementacion/interfaz.py` ofrece menú, ejecución directa por `--caso N` y carga interactiva mediante preguntas. Es la interfaz documentada en el informe final.
+
+### Streamlit
+
+`frontend/app.py` expone los casos formales y un formulario personalizado. Ejecuta el motor real y consume `ESTADO.traza`; no reproduce decisiones con condicionales propios.
+
+## 9. Límites arquitectónicos actuales
+
+* No hay persistencia de inventario ni histórico de ventas.
+* No hay conciliación entre comandas y stock físico.
+* Las acciones deducidas son principalmente proposiciones simbólicas, no instancias completas de un marco de decisión.
+* Las clases de marcos documentan ranuras pero no validan valores con `Field`.
+* R26/R27 puede producir un conflicto conceptual en escenarios mixtos; ver `docs/06`.

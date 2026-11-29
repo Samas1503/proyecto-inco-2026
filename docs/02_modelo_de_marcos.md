@@ -1,66 +1,105 @@
-# 🧱 Modelo de Marcos de Conocimiento (*Frames*)
+# 02 – Modelo de Marcos de Conocimiento
 
-El modelado del conocimiento se fundamenta en la **Teoría de Marcos de Marvin Minsky (1974)**. Un marco representa una estructura de datos cognitiva para organizar un conjunto estereotipado de conocimientos sobre objetos, roles o situaciones del dominio gastronómico.
+## 1. Enfoque
 
----
+Los marcos de Minsky agrupan atributos del dominio en estructuras semánticas. En Experta se implementan como clases derivadas de `Fact`. En paralelo, `HechoSimbolico` representa proposiciones formales del diccionario `A–BN`.
 
-## 🏗️ Implementación de Marcos en Python (`experta.Fact`)
+La implementación es híbrida: las interfaces crean marcos y derivan proposiciones; las reglas aceptan ambos tipos de evidencia.
 
-Cada marco del dominio se define como una clase que hereda de `Fact`, compuesta por ranuras (*slots*) que almacenan valores descriptivos y facetas procedimentales:
+## 2. Clases implementadas
 
-### 1. `MarcoContexto`
-Representa las variables ambientales, temporales y externas que condicionan la demanda del comensal.
-* **Ranuras (*Slots*):**
-  * `dia`: `'lunes'`, `'martes'`, ..., `'domingo'`, `'fin_de_semana'` (Mapea $A, B$).
-  * `momento`: `'manana'`, `'tarde'`, `'noche'`.
-  * `horario_critico`: `'domingo_tarde'`, `'ninguno'` (Mapea $BF$).
-  * `temperatura`: `'frio'`, `'templado'`, `'calido'` (Mapea $M$).
-  * `clima`: `'soleado'`, `'nublado'`, `'lluvioso'` (Mapea $R$).
-  * `es_quincena`: Booleano (Mapea $Q$).
-  * `evento`: `'boca_river'`, `'desfile_23_agosto'`, `'ninguno'` (Mapea $E, I$).
-  * `competencia`: `'alta'`, `'normal'`, `'baja'` (Mapea $J$).
+### `MarcoContexto` / alias `Contexto`
 
-### 2. `MarcoCliente`
-Representa la segmentación de la clientela y las inferencias sobre sus patrones de gasto y preferencias.
-* **Ranuras (*Slots*):**
-  * `tipo`: `'familia'`, `'jovenes'`, `'ejecutivo'`, `'general'` (Mapea $W, Y$).
-  * `reservas`: `'grupos_grandes'`, `'mesas_chicas'`, `'ninguna'` (Mapea $S$).
-  * `comportamiento`: `'alta_bebida_baja_comida'`, `'estandar'` (Mapea $T$).
-  * `preferencia`: `'menu_al_plato'`, `'bebidas_y_sandwiches'` (Mapea $X, Z$).
+Representa calendario y entorno.
 
-### 3. `MarcoInsumo`
-Representa las características físicas, rotación y condiciones bromatológicas de los ingredientes.
-* **Ranuras (*Slots*):**
-  * `nombre`: `'carne'`, `'cerveza'`, `'hielo'`, etc. (Mapea $AA, AJ, AU$).
-  * `categoria`: `'perecedero_diario'`, `'bebidas_generales'`, `'pizza_y_aderezos'` (Mapea $AC, AO, AS$).
-  * `estado`: `'fresco'`, `'fraccionada_en_folex'`, `'congelada'`, `'en_deposito'` (Mapea $AW$).
-  * `apariencia_carne`: `'normal'`, `'color_oscuro'` (Mapea $BI$).
-  * `aumento_costo_carne`: Booleano (Mapea $BK$).
-  * `aumento_costo_bebida`: Booleano (Mapea $BM$).
-  * `rotacion`: `'muy_rapida'`, `'rapida'`, `'normal'` (Mapea $AB, AD$).
-  * `stock_critico`: Booleano.
+| Ranura | Valores usados | Proposiciones |
+|---|---|---|
+| `dia` | `lunes`…`domingo`, `fin_de_semana` | A, B |
+| `momento` | `manana`, `tarde`, `noche` | compone BF |
+| `horario_critico` | `domingo_tarde`, `ninguno` | BF |
+| `temperatura` | `frio`, `templado`, `calido` | M |
+| `clima` | `soleado`, `nublado`, `lluvioso` | R |
+| `es_quincena` | booleano | Q |
+| `evento` | `boca_river`, `desfile_23_agosto`, `ninguno` | E, I |
+| `competencia` | `alta`, `normal`, `baja` | J |
 
-### 4. `MarcoProveedor`
-Representa el estado operativo de los proveedores y mercados de abastecimiento.
-* **Ranuras (*Slots*):**
-  * `tipo`: `'fijo'`, `'mercado_favorito'`, `'cercano'`, `'carniceria'` (Mapea $AK$).
-  * `carnicerias_abiertas`: Booleano (Mapea $BG$).
-  * `cercanos_abiertos`: Booleano (Mapea $BD$).
-  * `sostiene_precio`: Booleano (Mapea $AL$).
-  * `precio_mas_barato`: Booleano (Mapea $AM$).
+### `MarcoCliente` / alias `Cliente`
 
-### 5. `MarcoOperacion`
-Representa el estado dinámico del servicio en cocina y salón.
-* **Ranuras (*Slots*):**
-  * `tarea`: `'compra_diaria'`, `'ingreso_mercaderia'`, `'llegada_mercaderia'` (Mapea $AE, AQ, BA$).
-  * `comanda`: `'carne'`, `'sandwiches'`, etc. (Mapea $AY$).
-  * `duena_disponible`: Booleano (Mapea $AH$).
-  * `quiebre_stock_critico`: Booleano (Mapea $BC$).
+Representa demanda y perfil de comensales.
 
----
+| Ranura | Valores usados | Proposiciones |
+|---|---|---|
+| `tipo` | `familia`, `jovenes`, `ejecutivos`, `general` | W, Y |
+| `reservas` | `grupos_grandes`, `mesas_chicas`, `ninguna` | S |
+| `comportamiento` | `alta_bebida_baja_comida` | T |
+| `preferencia` | `menu_al_plato`, `bebidas_y_sandwiches` | X, Z |
 
-## ⚡ Facetas Procedimentales (*Daemons*)
+`T`, `X` y `Z` normalmente son deducidas por reglas, no cargadas como observaciones iniciales.
 
-En este SBC, las facetas procedimentales están modeladas como reglas reactivas de alta prioridad (`salience` elevado) que se disparan en el momento exacto en que un marco cambia de estado:
-* **Faceta Bromatológica (Regla 28):** Si la ranura `apariencia_carne` del marco `Insumo` toma el valor `'color_oscuro'`, se activa inmediatamente la acción de retirar el lote de la venta comercial y cocinarlo para animales callejeros.
-* **Faceta de Ajuste de Carta (Reglas 29 y 30):** Si se detecta un aumento en el costo de los insumos, el sistema aplica la política comercial automáticamente (trasladar a precio de plato en carnes, mantener precio en bebidas).
+### `MarcoInsumo` / alias `Insumo`
+
+Representa productos y estado de inventario.
+
+| Ranura | Valores usados | Proposiciones |
+|---|---|---|
+| `nombre` | `carne`, `cerveza`, `hielo`, etc. | AA, AJ, AU |
+| `categoria` | `perecedero_diario`, `bebidas_generales`, `pizza_y_aderezos` | AC, AO, AS |
+| `estado` | `fraccionada_en_folex`, etc. | AW |
+| `apariencia_carne` | `normal`, `color_oscuro` | BI |
+| `aumento_costo_carne` | booleano | BK |
+| `aumento_costo_bebida` | booleano | BM |
+
+### `MarcoProveedor` / alias `Proveedor`
+
+Representa disponibilidad y precios de abastecimiento.
+
+| Ranura | Valores usados | Proposiciones |
+|---|---|---|
+| `cercanos_abiertos` | booleano | BD |
+| `carnicerias_abiertas` | booleano | BG si es `False` |
+| `sostiene_precio` | booleano | AL si es `False` |
+| `precio_mas_barato` | booleano | AM si es `True` |
+
+### `MarcoOperacion` / alias `Operacion`
+
+Representa tareas, comandas y crisis.
+
+| Ranura | Valores usados | Proposiciones |
+|---|---|---|
+| `tarea` | `compra_diaria`, `ingreso_mercaderia`, `llegada_mercaderia` | AE, AQ, BA |
+| `comanda` | `carne` | AY |
+| `duena_disponible` | booleano | AH si es `False` |
+| `quiebre_stock_critico` | booleano | BC |
+
+### `HechoSimbolico`
+
+```python
+HechoSimbolico(codigo="M", desc="Temperatura es frío", valor=True)
+```
+
+Permite activar reglas directamente por código proposicional y preserva la trazabilidad con la formalización.
+
+## 3. Derivación de proposiciones
+
+`interfaz._con_simbolicos()` recorre `DICCIONARIO_PROPOSICIONES` y agrega un `HechoSimbolico` cuando una ranura del marco coincide con el valor canonizado. Por ejemplo:
+
+```python
+MarcoContexto(temperatura="frio")
+# deriva
+HechoSimbolico(codigo="M", desc="Temperatura es frío", valor=True)
+```
+
+Esto mantiene sincronizados los dos niveles de representación para los hechos ingresados por la interfaz.
+
+## 4. Relación con acciones
+
+Las proposiciones de acción (`C`, `D`, `N`, `U`, `BE`, `BH`, etc.) no tienen un marco de decisión propio. Las reglas las asieren principalmente como `HechoSimbolico`. Algunas reglas también crean hechos de marco auxiliares, por ejemplo `Insumo(estado="fraccionada_en_folex")` para habilitar R23.
+
+## 5. Limitaciones del modelo actual
+
+1. Las clases de marcos no declaran `Field` ni validación estructural; Experta acepta cualquier clave de ranura.
+2. No se preserva identidad de entidad mediante `AS` + `self.modify`: algunas reglas crean nuevos hechos en lugar de modificar el mismo insumo/cliente.
+3. No existen ranuras numéricas de stock, cantidad comprada, costo o porcentaje de merma.
+4. La correspondencia marco ↔ proposición se aplica a hechos iniciales de interfaz, pero no todas las acciones deducidas generan un marco semántico completo.
+
+Estas limitaciones no impiden ejecutar los casos formales, pero deben considerarse antes de usar el prototipo como sistema de inventario real.

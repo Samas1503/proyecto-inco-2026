@@ -6,6 +6,8 @@ Este directorio contiene las especificaciones técnicas individuales para cada i
 
 ---
 
+> **Estado actual:** estas especificaciones se conservan como guía histórica de asignación de roles. La integración ya fue completada: ver `implementacion/motor_completo.py`, `implementacion/interfaz.py`, `implementacion/test_casos.py` y `docs/07_integracion_y_estado_final.md`.
+
 ## 🏛️ Los Dos Pilares Metodológicos Oficiales del Proyecto
 
 Todas las especificaciones y desarrollos técnicos del equipo se basan formalmente en:

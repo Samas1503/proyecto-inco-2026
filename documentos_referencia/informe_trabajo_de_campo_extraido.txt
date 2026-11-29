@@ -1,0 +1,752 @@
+UNIVERSIDAD / FACULTAD: [completar]
+Trabajo de Campo
+Inteligencia del Conocimiento (InCo) – 2026
+Sistema Basado en Conocimiento para la Optimización de Inventarios y Reducción de Desperdicios en el Sector Gastronómico
+Asesor Virtual para la gestión de compras, almacenamiento y control de insumos de un restaurante
+Grupo
+2
+Integrantes
+[Apellido y nombre – completar]
+Docentes
+[completar]
+Experta del dominio
+[Nombre de la experta – completar], dueña y administradora de un restaurante de Jujuy
+Herramienta
+Python 3 · biblioteca experta (sistema de producción) · Google Colab
+Fecha de entrega
+29 de noviembre de 2026
+Índice
+2. Descripción del dominio
+2.1 El restaurante y la experta
+El dominio de este trabajo es la administración de insumos de un restaurante de gestión familiar ubicado en Jujuy. Su principal fuente de ingresos es la venta de bebidas; la carta se completa con sándwiches, napolitanas, pizzas y algunos platos básicos al plato (milanesas, costeletas). La experta es la dueña y administradora del local, y es quien decide qué, cuándo y dónde comprar. Cuenta con empleados en los turnos mañana y noche, una encargada de caja y un cocinero.
+El local no lleva registros en papel ni en planillas: el control del inventario está «en la cabeza» de la dueña y se apoya en mensajes de texto de los empleados, que revisan la mercadería al cierre del turno noche y al inicio del turno mañana y le informan qué falta. Solo trabaja con proveedores fijos para el hielo y la cerveza; el resto de la mercadería la compra ella misma, todos los días, en mercados y negocios que ya conoce, buscando precio y ofertas.
+2.2 El problema
+La experta equilibra constantemente dos riesgos opuestos:
+Faltante de productos: quedarse sin cerveza, queso, jamón, salsa o carne interrumpe el servicio, genera una mala experiencia y ventas perdidas. La cerveza es lo primero que se termina y lo primero que los clientes buscan.
+Exceso de compra y mermas: los perecederos, en especial la carne, cambian de color y deben descartarse. Un exceso de compra se traduce en pérdida económica directa.
+Para decidir no usa fórmulas: evalúa el contexto. Entre las variables internas están las reservas, el tipo de público y la rotación de cada producto; entre las externas, el día de la semana (los domingos los negocios cierran), la quincena, el clima, los eventos (partido Boca–River, desfile del 23 de agosto) y la competencia. Esa heurística es muy valiosa pero depende de una única persona, le genera una carga de estrés importante y expone al local a errores y a discrepancias de stock difíciles de detectar (por ejemplo, en una ocasión detectó un faltante de carne contando a mano las fetas y cruzándolas con las comandas de venta).
+2.3 Flujo de trabajo actual
+El análisis de tarea realizado en la segunda educción describe el proceso diario de adquisición, almacenamiento y conservación:
+Paso
+Actividad
+Observación
+1
+Salir en el vehículo personal
+—
+2
+Ir a los mercados
+Nodo de decisión: elección de mercados «favoritos» por confianza y conveniencia
+3
+Realizar la compra
+Variantes de pago: efectivo, transferencia o tarjeta
+4
+Transportar la mercadería al local
+—
+5
+Indicar al personal el acomodo
+El personal ya conoce los lugares asignados
+6
+Separar y conservar productos
+Nodo crítico: reservar productos estratégicos para las horas pico
+2.4 Selección del área y de las tareas del asesor
+El restaurante ofrece tres áreas posibles para un sistema basado en conocimiento. Se eligió insumos por ser la que presenta reglas más claras, un impacto económico visible y una lógica de anticipación que no se reduce a una resta de entradas y salidas.
+Área
+Facilidad para extraer reglas
+Impacto
+Decisión
+Insumos (compras y mermas)
+Alta: lógica clara y reglas multivariable
+Muy alto: ahorra dinero visiblemente
+Elegida
+Ventas
+Media: depende de tendencias; se modela mejor con estadística
+Alto
+Descartada
+Recursos humanos
+Baja: componente emocional y subjetivo alto
+Medio
+Descartada
+El sistema es un Asesor Virtual que orienta en las siguientes tareas: (1) planificación de compras según demanda esperada y eventos; (2) prioridades de compra y selección de proveedores; (3) almacenamiento y conservación; (4) manejo de faltantes en pleno servicio; (5) control de mermas; y (6) ajuste de precios ante variaciones de costos. El objetivo es capturar la experiencia de la experta, estructurarla y ponerla a disposición de forma transparente, sin reemplazar su criterio y sin depender exclusivamente de su memoria.
+3. Adquisición de conocimiento
+El conocimiento se obtuvo de una única experta mediante tres técnicas complementarias: una entrevista no estructurada (primera educción), el análisis estructural de textos sobre su transcripción y un análisis de tarea con preguntas puntuales (segunda educción). Antes de entrevistar se redactó una planificación de preguntas con objetivos explícitos.
+3.1 Análisis estructural de textos
+La técnica se aplicó sobre la transcripción limpia de la primera entrevista, en las tres categorías de la teoría de la Unidad 2.
+Categoría 1 – Términos determinados por el Ingeniero de Conocimiento
+Término
+Hallazgo
+Falta / faltante
+El control de faltantes es visual y comunicacional (mensajes de texto), sin ningún registro escrito.
+Precio / oferta
+Es el factor decisivo para la compra diaria y para el cambio de proveedores.
+Sobras / separar
+Protocolo de descarte de la carne que cambia de color: se separa, se cocina y se destina a los perros de la calle.
+Categoría 2 – Términos preestablecidos dependientes del dominio
+Término
+Hallazgo
+Mercadería / insumos
+Dos flujos diferenciados: bebidas (van a depósito) y carnes/comida (compra diaria; la carne se fracciona con folex y se congela).
+Comandas / caja
+Se usan como auditoría cruzada cuando el inventario físico no coincide (conteo de fetas de carne).
+Proveedores
+Uso mínimo (hielo y cerveza); el resto es autogestión en negocios cercanos.
+Categoría 3 – Patrones gramaticales independientes del dominio
+No se contó con una herramienta automática de detección, por lo que los patrones se buscaron manualmente. Se identificaron dos familias:
+Patrón
+Ejemplos extraídos
+[Condición] → [Acción]
+SI falta un insumo en el momento ENTONCES manda a la cajera o a los empleados a comprar a negocios cercanos.SI la carne cambia de color ENTONCES se separa, se cocina y se da a los perros.SI aumenta el precio de un insumo ENTONCES aumenta el plato en el mismo porcentaje Y mantiene el precio de las bebidas.SI hace frío ENTONCES se agrega menú caliente (sopa).
+[Entidad A] es responsable de [Tarea B]
+Turnos noche y mañana → revisar la mercadería y enviar mensajes.Dueña → buscar precios y ejecutar las compras de comida.Proveedores → abastecer exclusivamente hielo y cerveza.
+Resultado. El análisis confirmó que el control del negocio recae en la memoria de la dueña y en comunicaciones informales, y que la mayor parte del conocimiento tiene la forma «si pasa X, entonces hago Y», apta para un sistema de producción. Queda como mejora plantear la técnica de forma directa a la experta en una próxima reunión.
+3.2 Educciones de conocimiento
+3.2.0 Planificación de preguntas
+Se planificaron 15 preguntas no estructuradas con el objetivo de comprender el modelo de administración y el flujo de insumos e inventarios. Los objetivos específicos, desde la Ingeniería del Conocimiento, fueron:
+Capturar la heurística de resolución de crisis (gestión de excepciones): las reglas mentales que la experta usa para «apagar incendios» cuando falta stock o falla un proveedor.
+Identificar las variables de contexto para predecir la demanda (clima, fin de semana, feriados, eventos), que serán las entradas del sistema.
+Extraer los criterios de adaptación y evaluación (mermas y calidad): lógica de descarte o reutilización.
+Fundamentar las decisiones, para que el módulo de explicación disponga de los argumentos reales de la experta.
+Las preguntas se organizaron en seis etapas: rol y capacitación; planificación y pre-compra; proveedores y recepción; operación y gestión de crisis; post-servicio, mermas y vencimientos; y retroalimentación. Se recomendó prestar especial atención a estructuras del tipo «si pasa X… entonces yo hago Y».
+3.2.1 Primera educción: entrevista de las 15 preguntas
+Se transcribió y analizó la entrevista. A continuación se resumen las respuestas relevantes y el conocimiento que aportaron.
+Tema
+Respuesta de la experta (síntesis)
+Conocimiento extraído
+Pasos para administrar el inventario
+Revisa la mercadería con los chicos; los turnos noche y mañana le mandan mensajes con lo que falta; con eso decide qué comprar.
+Control basado en comunicación informal, sin registros.
+Tareas de compra
+Compra lo que falta; lo no urgente lo deja para más tarde. Busca precios y ofertas. Si no puede, delega en la encargada de caja un lugar con buen precio.
+Delegación de compra (R16). El precio guía la compra.
+Herramientas / compras del fin de semana
+No anota nada. Los fines de semana se compra más; los domingos no abren los negocios y se compra más para surtir mañana, tarde y noche.
+Regla de fin de semana / domingo (R1).
+Depósito
+Reniega con esta parte: los chicos a veces olvidan ordenar. Las bebidas blancas (gaseosas, cerveza, vino) van a depósito. La comida se compra a diario.
+Bebidas al depósito (R19); comida de compra diaria (R21).
+Conservación
+La carne no se guarda mucho porque cambia de color. Todo está congelado, separado con folex, y se saca directo a la plancha.
+Folex y congelado (R22–R24); carne oscura (R28).
+Inventario no concuerda
+Faltaba carne: contó las fetas, revisó comandas y caja y descubrió quién se la llevaba.
+Auditoría cruzada comandas–stock (no cubierta aún).
+Falta de stock
+Manda a alguien a comprar a negocios cercanos. Un domingo por la tarde no hay carnicerías abiertas: se da de baja el plato y se ofrece otro producto.
+Gestión de crisis (R26, R27).
+Variación de precios
+Si sube la carne, sube el plato en el mismo porcentaje (5 % → 5 %). Las bebidas no se tocan: gracias a ellas se pueden comprar las demás mercaderías.
+Ajuste de precios (R29, R30).
+Proveedores
+Casi no usa proveedores: solo hielo y cerveza. Si uno no sostiene el precio y otro es más barato, lo cambia (caso de una carnicería).
+Proveedores fijos (R17); cambio de proveedor (R18).
+Menú del día
+En días de frío se ofrece menú caliente (sopas) y se mantiene el menú habitual. Las familias buscan menú; la gente va más a tomar y a comer un sándwich.
+Menú por clima y público (R5, R6, R10, R11).
+Sobras no reutilizables
+Lo que cambia de color lo preparan los empleados y a la noche se lo dan a los perros de la calle.
+Destino de la merma (R28).
+Reglas de la primera educción (formuladas como sistema de producción):
+Regla
+Si … entonces …
+R1
+SI falta un insumo en el momento ENTONCES mandar a la cajera o a los muchachos a comprar a negocios cercanos.
+R2
+SI falta un insumo Y es domingo por la tarde / no hay carnicerías abiertas ENTONCES dar de baja el plato Y ofrecer otro producto.
+R3
+SI la carne cambia de color ENTONCES se separa, se cocina y se da a los perros de la calle.
+R4
+SI aumenta el precio de los insumos de comida en X % ENTONCES subir las comidas el mismo X % Y mantener el precio de las bebidas.
+R5
+SI hace frío ENTONCES ofrecer menú caliente (sopas) Y mantener el menú habitual de sándwiches y pizzas.
+R6
+SI es fin de semana o domingo ENTONCES comprar más mercadería para surtir mañana, tarde y noche.
+R7
+SI se compra carne/comida ENTONCES separar con folex Y congelar para sacar directo a la plancha.
+R8
+SI un proveedor no puede sostener el precio Y otra opción es más barata ENTONCES cambiar de proveedor.
+3.2.2 Segunda educción: análisis de tarea
+La segunda sesión (registrada en video y transcripta) se centró en tres preguntas puntuales acordadas tras el análisis de la primera: (1) qué productos deben consumirse rápido en el día; (2) qué planificación se hace ante eventos que afectan las ventas; y (3) el paso a paso de comprar, almacenar y conservar los productos, desde que se piensa la compra hasta la conservación.
+Pregunta
+Respuesta de la experta (síntesis)
+Productos de consumo rápido
+Cerveza en primer lugar, porque es lo primero que buscan los clientes y lo primero que se termina. En comida: pizzas, queso, jamón y salsa de tomate.
+Evento positivo (Boca–River)
+Planifica con el personal quiénes entran temprano y quiénes quedan después, y durante la semana compra las bebidas poco a poco, acumulando, no de golpe.
+Evento negativo (desfile del 23 de agosto)
+Un año se preparó para mucha gente y no la hubo. La experta lo atribuye a que se abrieron otros negocios y a que se agregaron eventos en otros lugares: más competencia y más alternativas para elegir.
+Paso a paso de compra, almacenamiento y conservación
+Sale en el vehículo, va a los mercados favoritos, paga en efectivo, transferencia o tarjeta, trae la mercadería y los empleados la acomodan; algunos productos se conservan para las horas más adelante.
+Reglas de la segunda educción:
+Regla
+Si … entonces …
+R9
+SI el producto es cerveza, pizza, queso, jamón o salsa de tomate ENTONCES priorizar su reposición y control diario.
+R10
+SI hay un evento programado con alta concurrencia (ej. Boca–River) ENTONCES planificar los turnos con anticipación Y comprar las bebidas gradualmente durante la semana.
+R11
+SI hay un evento local (ej. desfile) Y existe alta competencia u otros eventos alternativos ENTONCES reducir la expectativa de demanda Y evitar el sobrestock.
+R12
+SI se debe realizar la compra del día ENTONCES desplazarse en vehículo a los mercados favoritos Y abonar con efectivo, tarjeta o transferencia.
+R13
+SI llega la mercadería al negocio ENTONCES acomodarla inmediatamente con los empleados Y reservar los productos clave para el horario pico.
+Al cierre de esta educción se concluyó que correspondía iniciar la formalización mediante un sistema de producción con encadenamiento hacia adelante y se detectó la necesidad de incorporar un inventario detallado de insumos de uso diario, con las cantidades habituales de compra en jornadas regulares y con eventos.
+3.2.3 Consolidación, dudas y puntos pendientes
+A partir de las dos educciones y de la definición del dominio, el equipo amplió el conjunto a 30 reglas organizadas en cinco módulos. Durante la revisión surgieron dudas que se registraron y, cuando fue posible, se resolvieron:
+Duda
+Estado
+Resolución / acción
+¿Qué significa «comanda»?
+Resuelta
+Comanda = pedido. Se mantiene el término del dominio.
+¿Falta de insumo es suficiente para activar la regla de compra urgente?
+Resuelta
+Se agregó a la condición el momento crítico: SI [Momento = Crítico] Y [Falta_Insumo = TRUE]. En el código es la proposición BC.
+La regla de dar de baja el producto depende de «domingo por la tarde», un día muy puntual. ¿Se elimina o se generaliza?
+Abierta
+Se conserva como la expresó la experta. Se consultará con la cátedra si conviene generalizarla a cualquier momento con carnicerías cerradas.
+¿El pago con efectivo, transferencia o tarjeta es una regla demasiado obvia?
+Abierta
+Se mantiene por trazabilidad con la segunda educción; se evaluará su aporte real.
+¿Se pueden agregar destinos de compra predefinidos?
+Abierta
+Se consultará al docente cómo modelar categorías de destino.
+¿Conviene una tercera educción sobre la regla de carne en mal estado (R28)?
+A debatir
+Se propone profundizar los criterios con los que la experta decide que la carne ya no sirve.
+Faltan cantidades de compra por insumo
+Pendiente
+Construir un inventario detallado con cantidades para jornadas regulares y con eventos.
+Educciones planificadas a futuro. Quedan por relevar los vencimientos de productos y cómo se detecta que un comestible ya no puede consumirse, el manejo de los insumos que requieren frío ante un apagón, la reacción ante un menú mal recibido o disgustos con un plato, y el tratamiento de las sobras reutilizables.
+4. Análisis de viabilidad
+Se aplicó el estudio de viabilidad CARVE (Caso de uso, Alcance, Reglas, Viabilidad técnica, Explicabilidad), cada dimensión calificada como Alta, Media o Baja.
+Dimensión
+Nivel
+Fundamento
+C – Caso de uso
+ALTO
+Problema real y de alto impacto económico. La falta de registro estructurado permitió discrepancias de inventario y pérdidas de un insumo costoso (la carne). Automatizar la conciliación entre comandas y stock resolvería una vulnerabilidad crítica.
+A – Alcance
+MEDIO
+El dominio físico es un solo local, pero el abastecimiento es informal (compra diaria en distintos negocios según precio, sin proveedores fijos salvo hielo y cerveza). Además, el personal del turno noche termina cansado y omite tareas, lo que obliga a limitar las interacciones manuales para que el sistema no sea abandonado.
+R – Reglas
+MEDIO
+El conocimiento es casi por completo tácito («todo registrado en mi cabeza») y se apoya en intuiciones como festividades o eventos deportivos. Modelarlo exige un esfuerzo profundo de educción más allá del cálculo de entradas y salidas.
+V – Viabilidad técnica
+ALTO
+Se dispone de lenguajes, herramientas e infraestructura. Los motores de inferencia y el procesamiento de transacciones son un problema computacional estándar resoluble por un equipo de ingeniería.
+E – Explicabilidad
+ALTO
+El sistema debe justificar sus decisiones para ganar la confianza de la experta: si alerta sobre un faltante, debe mostrar cuántas comandas se registraron, qué ingredientes contenía cada plato y cuál debería ser el remanente físico. Sin esto, la dueña no delegará el control.
+Decisión. Con tres dimensiones en nivel ALTO y dos en MEDIO el proyecto supera el umbral mínimo de viabilidad y tiene luz verde. Las dimensiones medias funcionan como mapa de riesgos:
+Riesgo de alcance: diseñar una interfaz extremadamente simplificada (preguntas cerradas con opciones y valores por defecto) para no cargar al personal cansado del turno noche, y un modelo de datos flexible para compras informales diarias.
+Riesgo de reglas: continuar con educciones adicionales y validar las reglas con la experta; documentar las dudas abiertas (sección 3.2.3).
+Valor esperado: convertir las «reglas mentales» en un asistente digital que reduzca la dependencia de la memoria y de la presencia física de la dueña, permita delegar con seguridad y acelere decisiones como el cambio de proveedor o la fijación de precios.
+5. Representación del conocimiento (formalización)
+5.1 Elección del formalismo
+El conocimiento extraído tiene la forma «si se cumple una condición, entonces se recomienda una acción» y el sistema parte de hechos observables del día (fecha, clima, estado del inventario) para inferir recomendaciones. Por eso se adoptó un sistema de producción con encadenamiento hacia adelante, con la base de reglas expresada en lógica proposicional. Para representar las situaciones del mundo real de forma natural se combinó con marcos (frames) de Minsky, en un diseño híbrido simbólico–semántico: cada regla se activa tanto si el hecho llega como marco (por ejemplo, Contexto(temperatura="frio")) como si llega como proposición (HechoSimbolico(codigo="M")).
+5.2 Diccionario de proposiciones (A a BN)
+El diccionario contiene 66 proposiciones: 26 del módulo A (A–Z), 14 del B (AA–AN), 14 del C (AO–BB), 6 del D (BC–BH) y 6 del E (BI–BN). Las proposiciones de condición están asociadas a un marco y una ranura; las de acción son los hechos que las reglas agregan a la memoria de trabajo.
+Cód.
+Proposición
+Cód.
+Proposición
+A
+Día es fin de semana
+AH
+Dueña no está disponible
+B
+Día es domingo
+AI
+Delegar compra a encargada de caja
+C
+Aumentar compra de mercadería
+AJ
+Producto es hielo
+D
+Surtir para mañana, tarde y noche
+AK
+Origen de compra: proveedores fijos
+E
+Evento es partido Boca/River
+AL
+Local favorito no sostiene precio
+F
+Planificar turnos temprano y tarde
+AM
+Otro local tiene precio más barato
+G
+Comprar bebidas de forma gradual
+AN
+Cambiar de local/proveedor
+H
+No comprar bebidas de golpe
+AO
+Producto es bebida blanca, gaseosa o vino
+I
+Evento es desfile 23 de agosto
+AP
+Destino de almacenamiento: depósito
+J
+Competencia es alta
+AQ
+Ingresa mercadería nueva
+K
+Reducir expectativa de demanda
+AR
+Nuevo atrás y viejo adelante (PEPS)
+L
+Evitar sobrestock
+AS
+Producto es carne o comida diaria
+M
+Temperatura es frío
+AT
+Guardado corto y compra diaria
+N
+Ofrecer menú caliente (sopas)
+AU
+Producto es carne
+O
+Mantener menú habitual
+AV
+Separar en porciones con folex
+P
+Ofrecer sándwiches y pizzas
+AW
+Producto es carne en folex
+Q
+Fecha es quincena o cobro
+AX
+Congelar
+R
+Clima es soleado
+AY
+Ingresa comanda de carne
+S
+Reservas son grupos grandes
+AZ
+Sacar porción congelada directo a plancha
+T
+Comportamiento es alta bebida y baja comida
+BA
+Llega mercadería al local
+U
+Aumentar compra de destilados y snacks
+BB
+Acomodar y conservar para horas pico
+V
+Reducir compra de vegetales
+BC
+Momento crítico y falta insumo
+W
+Tipo de cliente es familia
+BD
+Negocios cercanos abiertos
+X
+Preferencia es menú al plato
+BE
+Mandar empleado a comprar
+Y
+Tipo de cliente es jóvenes
+BF
+Día es domingo por la tarde
+Z
+Preferencia es bebidas y sándwiches
+BG
+Carnicerías están cerradas
+AA
+Producto es cerveza
+BH
+Dar de baja producto y ofrecer alternativa
+AB
+Prioridad alta y rotación muy rápida
+BI
+Color de carne es oscuro
+AC
+Producto es pre-pizza, queso, jamón o salsa
+BJ
+Separar de venta y cocinar para animales de la calle
+AD
+Prioridad alta y rotación rápida
+BK
+Aumenta costo de carne
+AE
+Tarea es compra diaria
+BL
+Aumenta precio de plato
+AF
+Desplazarse a mercados favoritos
+BM
+Aumenta costo de bebida
+AG
+Pagar con efectivo, transferencia o tarjeta
+BN
+Mantener precio de bebida
+Tabla 5.1 – Diccionario de las 66 proposiciones.
+5.3 Marcos de conocimiento
+Cada marco agrupa un concepto del dominio con sus ranuras (slots). Se implementaron como clases derivadas de Fact, más la clase HechoSimbolico para el nivel proposicional.
+Marco
+Concepto
+Ranuras principales
+Proposiciones
+Contexto
+Entorno y calendario
+dia, momento, horario_critico, temperatura, clima, es_quincena, evento, competencia
+A, B, E, I, J, M, Q, R, BF
+Cliente
+Demanda y comensales
+tipo, reservas, comportamiento, preferencia
+S, T, W, X, Y, Z
+Insumo
+Productos e inventario
+nombre, categoria, estado, apariencia_carne, aumento_costo_carne, aumento_costo_bebida
+AA, AC, AJ, AO, AS, AU, AW, BI, BK, BM
+Proveedor
+Abastecimiento
+carnicerias_abiertas, cercanos_abiertos, sostiene_precio, precio_mas_barato
+AL, AM, BD, BG
+Operacion
+Operatoria y crisis
+tarea, comanda, duena_disponible, quiebre_stock_critico
+AE, AH, AQ, AY, BA, BC
+HechoSimbolico
+Proposicional directo
+codigo, desc, valor
+Las 66
+5.4 Base de reglas: 30 reglas en cinco módulos
+Regla
+Forma lógica
+Significado
+Módulo A – Predicción de demanda y menú
+R1
+A ∨ B → C ∧ D
+Fin de semana o domingo: aumentar compra y surtir mañana, tarde y noche
+R2
+E → F
+Partido Boca/River: planificar turnos temprano y tarde
+R3
+E → G ∧ H
+Partido Boca/River: comprar bebidas gradualmente, no de golpe
+R4
+I ∧ J → K ∧ L
+Desfile con competencia alta: reducir expectativa y evitar sobrestock
+R5
+M → N
+Frío: ofrecer menú caliente (sopas)
+R6
+M → O ∧ P
+Frío: mantener menú habitual de sándwiches y pizzas
+R7
+Q ∧ R ∧ S → T
+Quincena, sol y grupos grandes: alta bebida y baja comida
+R8
+T → U
+Alta bebida: más destilados y snacks
+R9
+T → V
+Alta bebida: menos vegetales
+R10
+W → X
+Cliente familia: prefiere menú al plato
+R11
+Y → Z
+Cliente joven: prefiere bebidas y sándwiches
+Módulo B – Compras y proveedores
+R12
+AA → AB
+Cerveza: prioridad alta y rotación muy rápida
+R13
+AC → AD
+Pre-pizza, queso, jamón, salsa: prioridad alta y rotación rápida
+R14
+AE → AF
+Compra diaria: ir a mercados favoritos
+R15
+AE → AG
+Compra diaria: pagar con efectivo, transferencia o tarjeta
+R16
+AH → AI
+Dueña no disponible: delegar compra en la encargada de caja
+R17
+AJ ∨ AA → AK
+Hielo o cerveza: proveedores fijos
+R18
+AL ∧ AM → AN
+Local favorito no sostiene precio y otro es más barato: cambiar
+Módulo C – Almacenamiento y conservación
+R19
+AO → AP
+Bebidas blancas, gaseosas y vino: al depósito
+R20
+AQ → AR
+Mercadería nueva atrás, vieja adelante (PEPS)
+R21
+AS → AT
+Carne o comida diaria: guardado corto y compra diaria
+R22
+AU → AV ∧ AW
+Carne: separar en porciones con folex
+R23
+AW → AX
+Carne en folex: congelar
+R24
+AY → AZ
+Comanda de carne: porción congelada directo a la plancha
+R25
+BA → BB
+Llega mercadería: acomodar y reservar para horas pico
+Módulo D – Operación en servicio (crisis)
+R26
+BC ∧ BD → BE
+Faltante crítico y negocios cercanos abiertos: enviar un empleado a comprar
+R27
+BC ∧ BF ∧ BG → BH
+Faltante crítico, domingo por la tarde y carnicerías cerradas: dar de baja y ofrecer alternativa
+Módulo E – Mermas y ajuste de precios
+R28
+BI → BJ
+Carne oscura: separarla de la venta y cocinarla para animales de la calle
+R29
+BK → BL
+Sube el costo de la carne: subir el plato
+R30
+BM → BN
+Sube el costo de la bebida: mantener su precio de venta
+Tabla 5.2 – Base de reglas de producción.
+5.5 Encadenamiento hacia adelante
+El motor repite el ciclo equiparación → conjunto de conflicto → resolución de conflictos → disparo a partir de la base de hechos inicial BH0, agregando las conclusiones a la base (BH1, BH2, …) hasta que no quedan reglas aplicables. La resolución de conflictos usa la prioridad (salience) de cada regla; una regla ya disparada no vuelve a activarse (refracción).
+Caso 1 – Ajuste de menú por clima y público (BH0 = {M, W})
+Ciclo
+Equiparación
+Conjunto de conflicto
+Resolución
+Disparo / base
+1
+R5 (M), R6 (M), R10 (W) satisfechas; R1 (A, B) incompleta
+{R5, R6, R10}
+R5
+N → BH1 = {M, W, N}
+2
+R6 y R10 satisfechas
+{R6, R10}
+R6
+O, P → BH2 = {M, W, N, O, P}
+3
+R10 satisfecha
+{R10}
+R10
+X → BH3 = {M, W, N, O, P, X}
+Recomendación final: sumar sopas y menú caliente (N), mantener los sándwiches y pizzas habituales (O, P) y anticipar que el cliente querrá comida al plato (X).
+Caso 2 – Alta demanda por quincena, sol y grupos grandes (BH0 = {Q, R, S})
+Ciclo
+Equiparación
+Conjunto de conflicto
+Resolución
+Disparo / base
+1
+R7 (Q, R, S) satisfecha; R8 y R9 incompletas (T ∉ BH0)
+{R7}
+R7
+T → BH1 = {Q, R, S, T}
+2
+R8 y R9 satisfechas (T ∈ BH1)
+{R8, R9}
+R8
+U → BH2 = {Q, R, S, T, U}
+3
+R9 satisfecha
+{R9}
+R9
+V → BH3 = {Q, R, S, T, U, V}
+El sistema infiere un comportamiento de alta bebida y baja comida elaborada (T) y de allí decide aumentar la compra de destilados y snacks (U) y reducir la de vegetales (V).
+Caso 3 – Crisis de abastecimiento un domingo por la tarde (BH0 = {BC, BF, BG})
+Ciclo
+Equiparación
+Conjunto de conflicto
+Resolución
+Disparo / base
+1
+R26 (BC, BD) incompleta (BD ∉ BH0); R27 (BC, BF, BG) satisfecha
+{R27}
+R27
+BH → BH1 = {BC, BF, BG, BH}
+El sistema determina que, ante un faltante crítico con las carnicerías cerradas un domingo por la tarde, debe darse de baja el producto y ofrecer una alternativa, sin depender de que la dueña intervenga. En la implementación completa se dispara además R1, porque el domingo también es un día de mayor compra (sección 6.5).
+Ejemplo adicional – Cadena de conservación de la carne (BH0 = {AU})
+Ciclo
+Equiparación
+Conjunto de conflicto
+Resolución
+Disparo / base
+1
+R22 (AU) satisfecha; R23 (AW) incompleta
+{R22}
+R22
+AV, AW → BH1 = {AU, AV, AW}
+2
+R23 satisfecha (AW ∈ BH1)
+{R23}
+R23
+AX → BH2 = {AU, AV, AW, AX}
+R22 deduce directamente el estado intermedio AW (carne en folex), lo que permite que R23 se encadene sin bloqueos.
+6. Implementación
+6.1 Selección de la herramienta
+Se implementó el sistema en Python 3 con la biblioteca experta, un motor de reglas de producción para Python inspirado en CLIPS. El trabajo se desarrolló en Google Colab, con los módulos .py almacenados en Google Drive para compartirlos entre los integrantes.
+Criterio
+Justificación
+Encadenamiento hacia adelante
+experta es un motor de producción con memoria de trabajo, equiparación y agenda: coincide con el formalismo elegido en la sección 5.
+Marcos y hechos
+Las clases derivadas de Fact permiten modelar los marcos de Minsky con ranuras y combinarlos con hechos proposicionales.
+Control de la ejecución
+Soporta prioridades (salience) y condiciones NOT / OR / AND, necesarias para resolver conflictos y evitar disparos duplicados.
+Accesibilidad del equipo
+Lenguaje conocido por todos los integrantes; Colab no requiere instalación local y permite trabajo en paralelo.
+Mantenibilidad
+Reglas escritas como funciones decoradas, legibles y con correspondencia 1 a 1 con las reglas formales R1–R30.
+6.2 Arquitectura y archivos del proyecto
+Archivo
+Responsabilidad
+marcos.py
+Marcos de Minsky, diccionario de 66 proposiciones, cargadores de la memoria de trabajo para los 3 casos y parche de compatibilidad de experta (Python 3.10+).
+reglas_modulos_a_b.py
+Reglas R1 a R18 (módulos A y B): clase MotorModulosAB.
+reglas_modulos_c_d_e.py
+Reglas R19 a R30 (módulos C, D y E): clase MotorModulosCDE.
+motor_completo.py
+Clase MotorCompleto: unifica por herencia todos los módulos de reglas y los instrumenta con la explicación.
+explicacion.py
+Módulo de explicación: catálogo de justificaciones, traza y resumen de decisiones.
+interfaz.py
+Interfaz de consola: menú, casos de uso y carga interactiva de los hechos del día.
+IC2026 - Trabajo de Campo - G2.ipynb
+Cuaderno principal con todo el desarrollo y las pruebas.
+Distribución del trabajo. Arquitecto de base de hechos (marcos, diccionario y casos); ingeniero de reglas 1 (módulos A y B); ingeniero de reglas 2 (módulos C, D y E); desarrollador de interfaz y módulo de explicación; y validación de casos y pruebas.
+6.3 Decisiones de implementación
+Guarda NOT sobre la conclusión. Como cada premisa puede cumplirse por el marco y por la proposición a la vez, sin la guarda la regla se activaría dos veces. En una versión previa de las pruebas se observaron disparos duplicados; la guarda NOT(HechoSimbolico(...)) los eliminó y evita bucles.
+Prioridades (salience). Se fija un orden determinista: por ejemplo R1 = 20, R5 = 16, R6 = 15, R10 = 11; R27 = 15 sobre R26 = 10, y la seguridad alimentaria (R28, carne oscura) con la prioridad máxima, 20.
+Estado intermedio AW. R22 declara directamente «carne en folex» para habilitar R23 sin bloqueos.
+Representación híbrida. Cada regla acepta el hecho tanto como marco como proposición simbólica, lo que facilitó el trabajo en paralelo y la trazabilidad con la formalización.
+Compatibilidad. experta necesita un parche sobre collections en Python 3.10 o superior (incluido en la primera celda del cuaderno y en marcos.py).
+6.4 Módulo de explicación
+Cada vez que se dispara una regla, el sistema explica qué concluye, por qué y con qué regla. La función instrumentar envuelve las reglas del motor sin modificar su código: ejecuta la acción original, silencia su mensaje técnico (visible solo con el detalle activado) e imprime la justificación del catálogo, que incluye la premisa, la conclusión, la forma lógica y las proposiciones deducidas. Las reglas críticas (R27 y R28) se señalan como alerta. Al final se imprime un resumen con las decisiones en orden de disparo. Ejemplo real:
+-> Sugerencia: Ofrecer menú caliente (sopas) (N)
+porque la temperatura es fría (M) (Regla R_E / R5: M → N)
+!! ALERTA: Dar de baja el producto y ofrecer una alternativa (BH)
+porque hay un faltante crítico (BC), es domingo por la tarde (BF) y las
+carnicerías están cerradas (BG) (Regla R_AA / R27: BC ∧ BF ∧ BG → BH)
+6.5 Pruebas y validación
+Se ejecutaron los tres casos de uso con el motor integrado (python interfaz.py --caso N) y se comparó el resultado con la derivación manual:
+Caso
+Hechos iniciales
+Esperado
+Reglas disparadas
+¿Coincide?
+1 – Clima frío y público familiar
+M, W
+N, O, P, X
+R5, R6, R10
+Sí
+2 – Quincena, sol y grupos grandes
+Q, R, S
+T, U, V
+R7, R8, R9
+Sí
+3 – Crisis un domingo por la tarde
+BC, BF, BG
+BH
+R1, R27
+Sí, con un resultado adicional
+Observación sobre el caso 3. Además de la baja del producto (BH), el motor integrado dispara R1, porque el cargador declara día = domingo. Es una consecuencia coherente con el conocimiento de la experta (los domingos se compra más para surtir los tres turnos) y no contradice a R27. R26 no se dispara porque no hay información sobre negocios cercanos abiertos (BD), lo que verifica que cada regla exige todas sus premisas.
+Prueba de la carga interactiva. Se ingresó una situación combinada (domingo por la tarde, frío, público familiar, faltante crítico con negocios y carnicerías cerrados, carne de color oscuro y aumento del costo de la carne). El sistema disparó 10 reglas (R1, R5, R6, R10, R21, R22, R23, R27, R28 y R29) y generó las alertas de carne oscura y de baja del producto.
+6.6 Manual de usuario
+Requisitos
+Python 3.8 o superior (se probó en Python 3.12) y las bibliotecas experta y frozendict.
+Los seis archivos del proyecto en una misma carpeta: marcos.py, reglas_modulos_a_b.py, reglas_modulos_c_d_e.py, explicacion.py, motor_completo.py e interfaz.py.
+Instalación y ejecución en Google Colab
+Subir la carpeta del proyecto a Google Drive (en el cuaderno: /content/drive/MyDrive/implementacion).
+Ejecutar la primera celda (instala experta y aplica el parche de compatibilidad).
+Ejecutar la celda de conexión a Drive y aceptar los permisos; verifica que estén los seis archivos.
+Ejecutar import interfaz y luego interfaz.menu().
+Si se modifica algún .py en Drive, reiniciar el entorno de ejecución antes de volver a correr las celdas.
+Instalación y ejecución local
+pip install frozendict==1.2 experta
+python interfaz.py                    # menú interactivo
+python interfaz.py --caso 3           # ejecuta directo el caso de uso 3
+python interfaz.py --caso 1 --detalle # agrega el detalle técnico de cada regla
+Menú principal
+Opción
+Acción
+1
+Caso de uso 1: clima frío y público familiar.
+2
+Caso de uso 2: quincena, sol y grupos grandes.
+3
+Caso de uso 3: crisis de abastecimiento un domingo por la tarde.
+4
+Ingresar los hechos del día respondiendo preguntas.
+5
+Activar o desactivar el detalle técnico de las reglas.
+0
+Salir.
+Cargar los hechos del día (opción 4)
+El sistema pregunta en cuatro bloques. Se responde con el número de la opción o con su texto; la tecla Enter acepta el valor por defecto cuando se indica. Las preguntas dependientes solo aparecen si corresponden (por ejemplo, las de proveedores solo si hay un faltante crítico).
+Bloque
+Preguntas
+Contexto del día
+Día de la semana; momento (mañana, tarde, noche); temperatura (frío, templado, cálido); clima (soleado, nublado, lluvioso); ¿es quincena?; evento (ninguno, Boca/River, desfile del 23 de agosto); competencia (normal, alta, baja).
+Clientes
+Tipo de público (general, familias, jóvenes, ejecutivos); reservas (ninguna, grupos grandes, mesas chicas).
+Operación
+Tarea en curso (ninguna, compra diaria, ingresa mercadería, llega mercadería); comanda ingresada (ninguna, carne, sándwiches, bebidas); ¿hay faltantes críticos?; si hay compra diaria, ¿la dueña está disponible?
+Proveedores
+Si hay faltante: ¿hay negocios cercanos abiertos? ¿hay carnicerías abiertas? Además, ¿evaluar un cambio de proveedor? (¿el local favorito sostiene el precio? ¿otro es más barato?)
+Insumos y precios
+Producto que se está manejando (ninguno, carne, otra comida diaria, cerveza, hielo, bebida blanca/gaseosa/vino, pre-pizza/queso/jamón/salsa); si es carne, su apariencia (normal u oscura); ¿aumentó el costo de la carne? ¿y el de las bebidas?
+Leer los resultados
+Hechos ingresados: la memoria de trabajo inicial y las proposiciones verdaderas.
+Encadenamiento hacia adelante: una línea «Sugerencia» o «ALERTA» por cada regla disparada, con su justificación (premisa, regla y forma lógica).
+Resumen de decisiones: lista numerada de las reglas disparadas, las proposiciones deducidas y la cantidad total de reglas. El orden entre reglas de igual prioridad puede variar.
+Detalle técnico (opción 5): muestra bajo cada explicación el mensaje propio de la regla, útil para depurar.
+Ejemplo de uso
+Una situación real de la experta: domingo por la tarde, frío, público de familias, faltante crítico sin negocios ni carnicerías abiertos y carne de color oscuro. Resumen que devuelve el sistema (extracto):
+1. [R_AB / R28] ALERTA Separarla de la venta y cocinarla para animales de la calle (BJ)
+2. [R_A / R1  ]        Aumentar la compra de mercadería (C) y surtir para mañana, tarde y noche (D)
+3. [R_E / R5  ]        Ofrecer menú caliente (sopas) (N)
+4. [R_AA / R27] ALERTA Dar de baja el producto y ofrecer una alternativa (BH)
+5. [R_F / R6  ]        Mantener el menú habitual y ofrecer sándwiches y pizzas (O, P)
+6. [R_J / R10 ]        Los comensales prefieren menú al plato (X)
+...
+Reglas disparadas: 10
+Problemas frecuentes
+Mensaje o síntoma
+Causa y solución
+FileNotFoundError: faltan en la carpeta…
+Falta algún .py en la carpeta del proyecto o la variable RUTA es incorrecta. Subir los archivos o corregir RUTA.
+AVISO: no se encontró reglas_modulos_a_b.py
+El motor funciona solo con las reglas de demostración R5, R6 y R10. Copiar el archivo a la carpeta del proyecto.
+AttributeError con collections.Mapping
+Falta el parche de compatibilidad. Ejecutar la primera celda o importar marcos.py antes que experta.
+Aviso de tope de 500 disparos
+Posible bucle de reglas: revisar que toda regla nueva incluya su guarda NOT sobre la conclusión.
+Un cambio en un .py no se refleja
+Reiniciar el entorno de ejecución de Colab y volver a ejecutar las celdas.
+Mantenimiento: agregar una regla nueva
+Agregar la proposición nueva al diccionario de marcos.py (código, descripción, marco, ranura y valor).
+Escribir la regla en el módulo correspondiente con el nombre rNN_descripcion, la guarda NOT sobre su conclusión y una prioridad.
+Registrar su justificación con registrar_explicacion(numero, premisa, conclusion, formal, deduce) en explicacion.py, para que aparezca en la explicación.
+7. Conclusiones
+Se construyó un prototipo completo y ejecutable de un Asesor Virtual para la gestión de insumos de un restaurante. El conocimiento tácito de la experta se obtuvo mediante una entrevista, un análisis estructural de textos y un análisis de tarea, se formalizó en 66 proposiciones y 30 reglas de producción, se modeló con marcos de Minsky y se implementó con un motor de encadenamiento hacia adelante que reproduce correctamente los tres casos de uso definidos.
+El módulo de explicación, que justifica cada recomendación con la regla y las premisas que la originaron, responde a la exigencia de transparencia señalada en el estudio de viabilidad: es la condición para que la experta confíe en el sistema y pueda delegar parte del control que hoy lleva en su memoria. La representación híbrida (marcos más proposiciones) permitió trabajar en paralelo, mantener trazabilidad entre la formalización y el código, y construir una interfaz que traduce preguntas simples en hechos para el motor.
+Limitaciones
+Reglas cualitativas. Los porcentajes (+40 % de destilados y snacks, −50 % de vegetales, subir el plato el mismo X % que la carne) no se calculan: el sistema recomienda la acción pero no la cantidad ni el precio.
+Conflicto entre R26 y R27. Con negocios cercanos abiertos y carnicerías cerradas ambas reglas podrían dispararse con recomendaciones opuestas; hoy solo las ordena la prioridad.
+Regla R27 muy específica, atada al «domingo por la tarde» (duda abierta, sección 3.2.3).
+Sin seguimiento del inventario real. La mayor vulnerabilidad detectada en el análisis de viabilidad, la discrepancia entre ventas y stock físico, no está cubierta por las 30 reglas: el sistema no mantiene niveles de stock ni cruza comandas con existencias.
+Una única experta, con dos educciones y una entrevista; la base completa aún no fue validada con ella.
+Explicación estática: el catálogo se mantiene a mano en paralelo a las reglas y no responde consultas interactivas del tipo «por qué no».
+Interfaz de consola, que no es la más adecuada para el personal del turno noche.
+Trabajo futuro
+Incorporar un registro mínimo de stock y la conciliación entre comandas e inventario.
+Modelar cantidades y porcentajes, y construir el inventario detallado con las compras habituales para jornadas regulares y con eventos.
+Resolver explícitamente el conflicto entre R26 y R27 y decidir la generalización de R27.
+Realizar la tercera educción sobre la carne en mal estado y relevar vencimientos, apagones y menús mal recibidos.
+Validar la base de reglas con la experta y evaluar una interfaz móvil o de mensajería, más acorde con la dinámica del personal.

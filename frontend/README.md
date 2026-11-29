@@ -1,27 +1,42 @@
-# 🖥️ Frontend en Streamlit – SBC Gastronómico (InCo 2026)
+# Frontend Streamlit – SBC Gastronómico
 
-Interfaz web interactiva desarrollada para el **Punto 5: Desarrollador de Interfaz y Módulo de Explicación**, conectada a la Base de Hechos del **Punto 2** y preparada para integrar las reglas de los **Puntos 3 y 4**.
+Interfaz web del sistema experto, conectada al motor real implementado en `implementacion/`.
 
----
+## Ejecutar
 
-## 🚀 Cómo ejecutar la aplicación
+```bash
+pip install -r frontend/requirements.txt
+streamlit run frontend/app.py
+```
 
-1. **Instalar dependencias necesarias:**
-   ```bash
-   pip install -r frontend/requirements.txt
-   ```
+Abrir `http://localhost:8501` si el navegador no se abre automáticamente.
 
-2. **Iniciar el servidor Streamlit:**
-   ```bash
-   streamlit run frontend/app.py
-   ```
+## Funciones
 
-3. Se abrirá automáticamente en tu navegador en `http://localhost:8501`.
+* ejecutar los tres casos formales con un clic;
+* construir un escenario personalizado por contexto, clientes, operación, proveedores e insumos;
+* mostrar memoria inicial simbólica, reglas disparadas, premisas, conclusiones y forma lógica;
+* destacar como alertas las reglas críticas R27 y R28;
+* exportar la traza de inferencia en JSON;
+* mostrar la salida técnica capturada del motor.
 
----
+## Detalle técnico
 
-## 🎯 Características
-* **Selector de Escenarios Formales:** Carga en 1 clic los Casos 1, 2 y 3 formalizados en la Actividad 4.
-* **Modo de Ingreso Manual:** Permite al usuario/docente seleccionar día, clima, comensales y faltantes.
-* **Visualización de Memoria de Trabajo ($WM_0$):** Muestra los hechos declarados antes de inferir.
-* **Módulo de Explicación:** Justifica qué regla se disparó y por qué motivo se tomó cada decisión operativa.
+`app.py` no contiene respuestas hardcodeadas. En cada ejecución:
+
+1. importa `implementacion/`;
+2. instancia `MotorCompleto`;
+3. reinicia la traza del módulo de explicación;
+4. declara los hechos iniciales;
+5. ejecuta `motor.run(steps=500)`;
+6. lee `ESTADO.traza` y la memoria de trabajo resultante.
+
+## Dependencias
+
+```text
+streamlit>=1.28.0
+frozendict==1.2
+experta==1.9.4
+```
+
+La versión exacta de `frozendict` es necesaria porque Experta 1.9.4 no es compatible con la línea 2.x.

@@ -1,62 +1,119 @@
-# 🛡️ Auditoría Formal: Prevención de Bucles Infinitos y Deadlocks
+# 06 – Auditoría de Bucles, Deadlocks y Conflictos
 
-En los Sistemas Expertos basados en encadenamiento hacia adelante (*forward chaining*), dos de las patologías más graves son:
-1. **Bucles Infinitos (*Infinite Loops*):** Reglas que re-aseveran hechos o se disparan cíclicamente sin converger.
-2. **Interbloqueos (*Deadlocks*):** Cadenas de producción que quedan truncas porque una regla intermedia no emite el hecho esperado por la siguiente regla.
+## 1. Alcance
 
----
+Esta auditoría cubre el diseño formal de R1–R30 y la implementación unificada en `MotorCompleto`. La validación empírica actual está automatizada en `implementacion/test_casos.py`.
 
-## 1. Verificación Topológica de Dependencias (Grafo Acíclico Dirigido - DAG)
+## 2. Grafo proposicional
 
-Se modeló la base completa de 30 reglas de producción como un grafo dirigido de transiciones de estado:
-* **Vértices ($V$):** Conjunto de las 66 proposiciones ($A \dots BN$).
-* **Aristas Dirigidas ($E$):** Dependencias $Premisa \to Conclusion$.
+El grafo dirigido premisa → conclusión contiene 66 nodos y 45 aristas formales. Su ordenamiento topológico es completo y no presenta ciclos.
 
-### Algoritmo de Detección de Ciclos
-Se ejecutó una búsqueda en profundidad (DFS) con coloreo de tres estados (Blanco: No visitado, Gris: En exploración, Negro: Completado):
-* **Resultado del Análisis:** **`0 ciclos detectados`**.
-* **Demostración:** Ninguna conclusión generada en los Módulos A, B, C, D o E actúa como premisa de una regla jerárquicamente anterior. Por ejemplo:
-  $$Q, R, S \xrightarrow{R_7} T \xrightarrow{R_8} U$$
-  Ni $U$ ni $V$ pueden generar $Q$, $R$ o $S$. Por lo tanto, el sistema converge en tiempo finito de forma determinística.
+Consecuencia: ninguna conclusión vuelve a ser premisa de la regla que la generó en la formalización, por lo que no existe una cadena proposicional circular.
 
----
+## 3. Guardas contra disparos repetidos
 
-## 2. Guardas Anti-Bucle con Patrones de No-Existencia (`NOT`)
+Cada regla incorpora una condición del tipo:
 
-### El Problema de las Activaciones Dobles en `OR`
-En la librería `experta`, cuando una regla define una disyunción:
 ```python
-@Rule(OR(Marco(...), HechoSimbolico(...)))
+NOT(HechoSimbolico(codigo="<conclusion>"))
 ```
-Si en la Memoria de Trabajo coexisten ambas representaciones (el marco y el símbolo), el algoritmo Rete genera dos activaciones en la Agenda, disparando la regla dos veces consecutivas.
 
-### La Solución Canónica (Guardas `NOT`)
-Se implementó en **absolutamente todas las reglas** la verificación de no-existencia del hecho deducido:
+Motivo: una premisa puede existir simultáneamente como marco y como proposición. Sin guarda, la misma regla puede activarse dos veces con la misma evidencia semántica.
+
+La prueba `test_no_hay_disparos_duplicados` verifica que ningún número de regla aparezca repetido en la traza de los tres casos formales.
+
+## 4. Resolución de conflictos por prioridad
+
+El sistema usa `salience` para hacer determinista el orden de disparo:
+
+* R1 = 20 por abastecimiento general de fin de semana/domingo;
+* R28 = 20 por seguridad alimentaria;
+* R27 = 15, por encima de R26 = 10;
+* las reglas del módulo A/B usan prioridades descendentes para reproducir la resolución de subíndice mínimo documentada;
+* R23 usa prioridad 9 para encadenarse después de R22.
+
+Esto reproduce las trazas esperadas, pero no constituye por sí solo una solución semántica a todos los conflictos. Existen empates de prioridad entre reglas de módulos distintos (por ejemplo R1/R28 en 20 y R6/R27 en 15); en escenarios combinados el orden entre empates puede variar sin alterar el conjunto final de conclusiones.
+
+## 5. Deadlock corregido en la cadena de la carne
+
+Diseño problemático original:
+
+```text
+R22: AU → AV
+R23: AW → AX
+```
+
+Si solo se observa `AU`, R23 nunca puede activarse porque nadie introduce `AW`.
+
+Corrección implementada:
+
+```text
+R22: AU → AV ∧ AW
+R23: AW → AX
+```
+
+La prueba `test_cadena_conservacion_carne_no_queda_en_deadlock` valida el orden `R22 → R23` y la presencia de `AV`, `AW`, `AX`.
+
+## 6. Conflicto abierto entre R26 y R27
+
+Reglas:
+
+```text
+R26: BC ∧ BD → BE   (mandar empleado a comprar)
+R27: BC ∧ BF ∧ BG → BH   (dar de baja producto)
+```
+
+Si un escenario contiene simultáneamente:
+
+```text
+BC + BD + BF + BG
+```
+
+ambas reglas son lógicamente aplicables. La prioridad hace que R27 se dispare antes, pero no inhibe R26. Por tanto el sistema puede recomendar a la vez:
+
+* comprar de urgencia;
+* dar de baja el producto.
+
+Esta contradicción operativa quedó reconocida como limitación en el informe final. Posibles correcciones futuras:
+
+1. agregar `NOT(HechoSimbolico(codigo="BH"))` a R26;
+2. agregar una condición negativa sobre carnicerías cerradas a R26;
+3. modelar disponibilidad por insumo en lugar de disponibilidad global;
+4. educcionar una regla de preferencia explícita con la experta.
+
+No se modificó la semántica en esta integración porque el informe final la conserva como trabajo pendiente.
+
+## 7. Tope de seguridad
+
+Las interfaces usan:
+
 ```python
-@Rule(
-    OR(Contexto(temperatura="frio"), HechoSimbolico(codigo="M")),
-    NOT(HechoSimbolico(codigo="N")) # Guarda que desactiva la segunda instancia en Rete
-)
-def regla_05_menu_caliente(self):
-    self.declare(HechoSimbolico(codigo="N", desc="Ofrecer menú caliente", valor=True))
+motor.run(steps=500)
 ```
-Al dispararse la primera activación y aseverarse $N$, la red Rete invalida instantáneamente la segunda activación de la agenda, garantizando **un único disparo por regla**.
 
----
+Si una regla futura introduce un bucle, el motor no quedará ejecutando indefinidamente. El tope no sustituye la auditoría formal; es una protección operativa.
 
-## 3. Resolución de Deadlocks en Transiciones de Estado
+## 8. Evidencia empírica actual
 
-### Caso Detectado en la Cadena de Cocina:
-* La Regla $R_{22}$ (Fraccionar carne fresca) declaraba la acción $AV$, pero la Regla $R_{23}$ (Congelar) exigía la existencia de la premisa $AW$ ("Carne en folex").
-* Si $R_{22}$ solo emitía $AV$, la cadena quedaba en **deadlock** ($R_{23}$ nunca se activaba).
-* **Solución:** $R_{22}$ asevera tanto la acción de fraccionamiento ($AV$) como el nuevo estado físico del insumo ($AW$ y `Insumo(estado="fraccionada_en_folex")`), permitiendo el flujo continuo hacia $R_{23}$ y $R_{24}$.
+`python implementacion/test_casos.py` valida:
 
----
+| Prueba | Resultado esperado |
+|---|---|
+| Caso 1 | traza `[5, 6, 10]`, deducciones `N,O,P,X` |
+| Caso 2 | traza `[7, 8, 9]`, deducciones `T,U,V` |
+| Caso 3 | traza `[1, 27]`, deducciones `C,D,BH`, sin R26 |
+| Cadena carne | traza inicial `[22, 23]`, deducciones `AV,AW,AX` |
+| Duplicados | sin reglas repetidas en casos formales |
+| Cobertura | cada regla R1–R30 se activa con sus premisas mínimas |
 
-## 4. Calibración de Salience contra Condiciones de Carrera
+## 9. Riesgos no cubiertos por la auditoría proposicional
 
-Cuando múltiples reglas compiten en la Agenda, se garantiza la resolución determinística mediante prioridades explícitas:
-* **Nivel 20 (Máxima Prioridad):** Regla $R_{28}$ (Inocuidad bromatológica ante carne oscura).
-* **Nivel 15 (Prioridad Operativa Alta):** Regla $R_{27}$ (Crisis domingo tarde con carnicerías cerradas).
-* **Nivel 10 (Operaciones Estándar):** Reglas de abastecimiento ordinario ($R_{26}$, $R_1$, etc.).
-* **Nivel 9 (Encadenamientos Secuenciales):** Reglas dependientes ($R_{23}$, $R_8$, $R_9$).
+La acyclicidad del grafo no implica corrección operativa completa. Persisten riesgos semánticos:
+
+* identidad de entidades no preservada por `modify`;
+* marcos sin validación de ranuras;
+* ausencia de cantidades/stock numérico;
+* explicaciones estáticas mantenidas manualmente;
+* reglas cualitativas que no calculan porcentajes.
+
+Estos puntos deben revisarse antes de escalar el prototipo a un entorno productivo.

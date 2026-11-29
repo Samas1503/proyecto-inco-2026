@@ -1,2 +1,3 @@
 streamlit>=1.28.0
-frozendict>=2.3.8
+frozendict==1.2
+experta==1.9.4

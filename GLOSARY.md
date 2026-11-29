@@ -10,6 +10,7 @@
 2. [Conceptos del Dominio Gastronómico e Inventarios](#2-conceptos-del-dominio-gastronómico-e-inventarios)
 3. [Diccionario Canónico de las 66 Proposiciones (A – BN)](#3-diccionario-canónico-de-las-66-proposiciones-a--bn)
 4. [Estructura de Marcos de Marvin Minsky (Frames)](#4-estructura-de-marcos-de-marvin-minsky-frames)
+5. [Términos de implementación del motor integrado](#5-términos-de-implementación-del-motor-integrado)
 
 ---
 
@@ -180,3 +181,17 @@ Puente híbrido para emparejar directamente las letras formales del diccionario:
 * `codigo`: String unívoco de proposición (ej. `'M'`, `'W'`, `'BC'`).
 * `desc`: Descripción formal legible.
 * `valor`: Booleano o valor escalar.
+
+
+---
+
+## 5. Términos de implementación del motor integrado
+
+* **`MotorModulosAB`:** Clase de Experta definida en `reglas_modulos_a_b.py` que contiene las reglas R1–R18 de demanda, menú, compras y proveedores.
+* **`MotorModulosCDE`:** Clase de Experta definida en `reglas_modulos_c_d_e.py` que contiene las reglas R19–R30 de almacenamiento, crisis, mermas y precios.
+* **`MotorCompleto`:** Clase unificada definida en `motor_completo.py` mediante herencia múltiple de los motores parciales. Es la clase que deben usar las interfaces y las pruebas.
+* **Instrumentación de reglas:** Técnica usada por `explicacion.py` para envolver las funciones decoradas con `@Rule` sin modificar los módulos de reglas. Permite registrar premisa, conclusión y forma lógica cada vez que una regla se dispara.
+* **`ESTADO.traza`:** Lista estructurada del módulo de explicación donde se acumulan las decisiones disparadas durante una consulta. Es la fuente usada por el resumen de consola y por Streamlit.
+* **Refracción:** Propiedad del motor de producción por la cual una misma instanciación de regla no se dispara repetidamente con los mismos hechos. En este proyecto se complementa con guardas `NOT` porque la evidencia puede existir en formato marco y proposicional simultáneamente.
+* **Guarda `NOT` sobre conclusión:** Condición implementada en cada regla para impedir duplicados; por ejemplo, R5 solo se activa si todavía no existe `HechoSimbolico(codigo="N")`.
+* **Tope de 500 disparos:** Límite operativo usado en `motor.run(steps=500)` para detectar bucles accidentales en extensiones futuras.
