@@ -28,7 +28,7 @@ import io
 import unicodedata
 
 from .explicacion import CATALOGO, ESTADO, activar_impresion, reiniciar as reiniciar_explicacion
-from .lenguaje import normalizar, parsear, resolver_codigo  # noqa: F401  (re-export)
+from .lenguaje import describir, normalizar, parsear, resolver_codigo  # noqa: F401  (re-export)
 from .preguntas import sugerir_preguntas
 from . import historial
 from .grafos import construir_grafos
@@ -164,6 +164,7 @@ class AgenteSBC:
         """Ejecuta el encadenamiento hacia adelante y devuelve el resultado."""
         with contextlib.redirect_stdout(io.StringIO()):
             self.motor.run(steps=steps)
+        self._encadenar_reglas_custom(steps)
         self._consultado = True
 
         memoria = self.proposiciones_en_memoria()
@@ -202,6 +203,101 @@ class AgenteSBC:
         if self.incluir_grafos:
             resultado["grafos"] = construir_grafos(self.iniciales, traza)
         return resultado
+
+    # ------------------------------------------------------------------
+    # Reglas custom (post-cadena, ver docstring del método)
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _paso_traza_custom(regla, deduce):
+        """Paso de traza de una regla custom, en el formato de R1..R30.
+
+        El campo `regla` es el string "C<id>" (contrato: el frontend ya
+        fue avisado de que no siempre es int); `custom: true` y la
+        descripción editable viajan en el paso para la UI.
+        """
+        rid = f"C{regla['id']}"
+        antecedentes = list(regla["antecedentes"])
+        consecuentes = list(regla["consecuentes"])
+        premisa = " y ".join(f"{describir(a)} ({a})" for a in antecedentes)
+        conclusion = regla.get("descripcion") or " y ".join(
+            f"{describir(c)} ({c})" for c in consecuentes)
+        return dict(
+            regla=rid,
+            etiqueta=f"R_{rid}",
+            premisa=premisa,
+            conclusion=conclusion,
+            formal=" ∧ ".join(antecedentes)
+                   + " → " + " ∧ ".join(consecuentes),
+            tipo="sugerencia",
+            deduce=tuple(deduce),
+            custom=True,
+            antecedentes=antecedentes,
+            descripcion=regla.get("descripcion") or "",
+            salience=int(regla.get("salience") or 0),
+        )
+
+    def _encadenar_reglas_custom(self, steps=MAX_DISPAROS):
+        """Post-cadena de punto fijo con las reglas custom activas.
+
+        Diseño: las reglas custom NO se inyectan en la red de Experta en
+        runtime (cirugía frágil de sus patrones compilados). Se evalúan
+        como una capa de encadenamiento booleano AND sobre la memoria
+        resultante del motor experta — semánticamente equivalente para
+        reglas AND positivas:
+
+        - dispara cuando TODOS sus antecedentes están en memoria;
+        - aporta los consecuentes que falten: no dispara si TODOS sus
+          consecuentes ya están presentes (análogo a las guardas NOT de
+          R1..R30, pero completando el conjunto en vez de exigirlo vacío);
+        - cada regla dispara una única vez por consulta (monotonía);
+        - orden entre custom: salience descendente, luego id ascendente.
+
+        Si un consecuente custom habilita reglas del motor base, se
+        relanza ``motor.run()`` (Experta reanuda la agenda con los hechos
+        nuevos) y se itera hasta punto fijo global base <-> custom.
+
+        Degradación segura: si la capa de persistencia falla, la consulta
+        continúa sin reglas custom (el historial nunca rompe una consulta).
+        """
+        try:
+            reglas = historial.listar_reglas_custom(solo_activas=True)
+        except Exception:
+            return
+        if not reglas:
+            return
+        orden = sorted(reglas,
+                       key=lambda r: (-int(r.get("salience") or 0), r["id"]))
+        disparadas = set()    # cada regla custom dispara una sola vez
+        memoria = set(self.proposiciones_en_memoria())
+        while ESTADO.disparos < steps:
+            disparo_alguna = False
+            for regla in orden:
+                rid = f"C{regla['id']}"
+                if rid in disparadas:
+                    continue
+                if not all(a in memoria for a in regla["antecedentes"]):
+                    continue
+                if all(c in memoria for c in regla["consecuentes"]):
+                    continue   # guarda NOT: nada nuevo que aportar
+                nuevos = [c for c in regla["consecuentes"] if c not in memoria]
+                for codigo in nuevos:
+                    meta = DICCIONARIO_PROPOSICIONES.get(codigo, {})
+                    self._declarar([HechoSimbolico(
+                        codigo=codigo, desc=meta.get("desc", codigo),
+                        valor=True)])
+                    memoria.add(codigo)
+                disparadas.add(rid)
+                disparo_alguna = True
+                ESTADO.disparos += 1
+                ESTADO.traza.append(self._paso_traza_custom(regla, nuevos))
+            if not disparo_alguna:
+                break
+            # Los hechos declarados pueden habilitar reglas R1..R30 no
+            # disparadas: se relanza el motor base (reanuda su agenda) y
+            # se refresca la memoria para la siguiente ronda de customs.
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.motor.run(steps=steps)
+            memoria = set(self.proposiciones_en_memoria())
 
     def proposiciones_en_memoria(self):
         """Códigos simbólicos presentes en la memoria de trabajo, en orden."""

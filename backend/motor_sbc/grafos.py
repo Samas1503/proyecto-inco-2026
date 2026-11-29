@@ -83,12 +83,27 @@ def construir_grafo_inferencia(iniciales, traza):
 
     for ciclo, paso in enumerate(traza, start=1):
         regla = paso["regla"]
+        if isinstance(regla, int):
+            rid = f"R{regla}"
+            etiqueta = rid
+            formal = REGLAS_FORMAL.get(
+                regla, {"premisas": (),
+                        "conclusiones": tuple(paso.get("deduce", ())),
+                        "conector": "and"})
+            alerta = regla in REGLAS_ALERTA
+        else:
+            # Regla custom: la traza viaja con regla="C<id>", etiqueta
+            # "R_C<id>" y sus antecedentes para dibujar las aristas.
+            rid = str(regla)
+            etiqueta = paso.get("etiqueta") or rid
+            formal = {"premisas": tuple(paso.get("antecedentes", ())),
+                      "conclusiones": tuple(paso.get("deduce", ())),
+                      "conector": "and"}
+            alerta = False
+        nodos[rid] = {"id": rid, "tipo": "regla", "etiqueta": etiqueta,
+                      "ciclo": ciclo, "alerta": alerta}
         if not isinstance(regla, int):
-            continue
-        rid = f"R{regla}"
-        nodos[rid] = {"id": rid, "tipo": "regla", "etiqueta": rid,
-                      "ciclo": ciclo, "alerta": regla in REGLAS_ALERTA}
-        formal = REGLAS_FORMAL.get(regla, {"premisas": (), "conclusiones": tuple(paso.get("deduce", ())), "conector": "and"})
+            nodos[rid]["custom"] = True
         estilo = "or" if formal["conector"] == "or" else "premisa"
         for premisa in formal["premisas"]:
             if premisa in presentes or premisa in iniciales or any(premisa in t.get("deduce", ()) for t in traza):

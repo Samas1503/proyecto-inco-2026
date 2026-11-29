@@ -48,6 +48,15 @@ CREATE TABLE IF NOT EXISTS feedback (
     ts REAL NOT NULL,
     FOREIGN KEY (consulta_id) REFERENCES consultas(id)
 );
+CREATE TABLE IF NOT EXISTS reglas_custom (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    antecedentes TEXT NOT NULL,  -- JSON list de códigos (AND positivo)
+    consecuentes TEXT NOT NULL,  -- JSON list de códigos
+    descripcion TEXT,
+    salience INTEGER NOT NULL DEFAULT 0,
+    ts REAL NOT NULL,
+    activa INTEGER NOT NULL DEFAULT 1   -- borrado lógico: 0 = desactivada
+);
 """
 
 
@@ -123,21 +132,36 @@ def registrar_feedback(regla, aplicada, funciono=None, nota="", consulta_id=None
              None if funciono is None else int(bool(funciono)), nota, time.time()))
 
 
+def _clave_regla(valor):
+    """Normaliza una referencia de regla leída del historial.
+
+    Las reglas del motor base son enteros (1..30); las reglas custom se
+    guardan en la traza como strings "C<id>". Las claves numéricas en
+    string ("5") se normalizan a int para no duplicar entradas.
+    """
+    try:
+        return int(valor)
+    except (TypeError, ValueError):
+        return str(valor)
+
+
 def estadisticas_reglas(db_path=None):
     """Uso y éxito por regla, cruzando consultas y feedback.
 
     Devuelve {numero: {"disparos", "aplicadas", "exitos", "fracasos",
     "certeza"}} incluyendo reglas con feedback aunque hoy no tengan
     disparos recientes. certeza usa suavizado de Laplace y es None si la
-    regla jamás fue aplicada con resultado conocido.
+    regla jamás fue aplicada con resultado conocido. Las claves pueden
+    ser enteros (reglas base) o strings "C<id>" (reglas custom).
     """
     with _conectar(db_path) as con:
         stats = {}
         for (reglas_json,) in con.execute("SELECT reglas FROM consultas"):
             for numero in json.loads(reglas_json):
-                stats.setdefault(int(numero), {"disparos": 0, "aplicadas": 0,
-                                               "exitos": 0, "fracasos": 0})
-                stats[int(numero)]["disparos"] += 1
+                clave = _clave_regla(numero)
+                stats.setdefault(clave, {"disparos": 0, "aplicadas": 0,
+                                         "exitos": 0, "fracasos": 0})
+                stats[clave]["disparos"] += 1
         for regla, aplicada, funciono in con.execute(
                 "SELECT regla, aplicada, funciono FROM feedback"):
             regla = int(regla)
@@ -164,3 +188,71 @@ def ultimas_consultas(limite=20, db_path=None):
     return [{"id": f[0], "ts": f[1], "fuente": f[2], "texto": f[3],
              "iniciales": json.loads(f[4]), "reglas": json.loads(f[5])}
             for f in filas]
+
+
+# =====================================================================
+# Reglas custom: la capa editable de la base de conocimiento
+# =====================================================================
+
+def crear_regla_custom(antecedentes, consecuentes, descripcion="",
+                       salience=0, db_path=None):
+    """Persiste una regla custom y devuelve el id asignado.
+
+    La regla se guarda como AND positivo de códigos del diccionario:
+    dispara cuando TODOS sus antecedentes están en memoria y agrega los
+    consecuentes (post-cadena, ver agente._encadenar_reglas_custom).
+    """
+    with _conectar(db_path) as con:
+        cur = con.execute(
+            "INSERT INTO reglas_custom"
+            " (antecedentes, consecuentes, descripcion, salience, ts, activa)"
+            f" VALUES ({_marcadores(con, 6)})"
+            + (" RETURNING id" if _es_postgres(con) else ""),
+            (json.dumps(list(antecedentes), ensure_ascii=False),
+             json.dumps(list(consecuentes), ensure_ascii=False),
+             descripcion or "", int(salience), time.time(), 1))
+        if _es_postgres(con):
+            fila = cur.fetchone()
+            return fila[0] if fila else None
+        return cur.lastrowid
+
+
+def _fila_regla_custom(fila):
+    return {
+        "id": fila[0],
+        "antecedentes": json.loads(fila[1]),
+        "consecuentes": json.loads(fila[2]),
+        "descripcion": fila[3] or "",
+        "salience": int(fila[4]),
+        "ts": float(fila[5]),
+        "activa": bool(fila[6]),
+    }
+
+
+def listar_reglas_custom(solo_activas=False, db_path=None):
+    """Devuelve las reglas custom ordenadas por id.
+
+    solo_activas=True filtra las desactivadas (borrado lógico): es el
+    conjunto que el agente ejecuta en la post-cadena de cada consulta.
+    Por defecto lista todas (el editor muestra también las inactivas).
+    """
+    with _conectar(db_path) as con:
+        consulta = ("SELECT id, antecedentes, consecuentes, descripcion,"
+                    " salience, ts, activa FROM reglas_custom"
+                    + (" WHERE activa = 1" if solo_activas else "")
+                    + " ORDER BY id")
+        return [_fila_regla_custom(f) for f in con.execute(consulta)]
+
+
+def desactivar_regla_custom(regla_id, db_path=None):
+    """Desactiva una regla custom (borrado lógico). Devuelve True si existía.
+
+    Se opta por borrado lógico y no físico: las consultas históricas que
+    ya registraron "C<id>" en su traza conservan así la fila que explica
+    de qué regla se trataba (trazabilidad de la memoria empírica).
+    """
+    with _conectar(db_path) as con:
+        cur = con.execute(
+            "UPDATE reglas_custom SET activa = 0 WHERE id = "
+            f"{_marcadores(con, 1)} AND activa = 1", (regla_id,))
+        return cur.rowcount > 0
