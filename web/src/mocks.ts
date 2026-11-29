@@ -6,14 +6,22 @@
  */
 
 import type {
+  Contradiccion,
   Estadisticas,
   FeedbackRequest,
   FeedbackResponse,
   Historial,
+  ImpactoRegla,
   Proposiciones,
+  ReglaCreada,
+  ReglaCustom,
   ReglaInfo,
+  ReglaNueva,
+  ReglasCustom,
   ResultadoConsulta,
   Salud,
+  Solapamiento,
+  ValidacionRegla,
 } from "./types";
 
 const SALUD: Salud = { estado: "ok", motor: "MotorCompleto", reglas: 30, version: "1.0.0" };
@@ -298,21 +306,74 @@ const REGLAS: ReglaInfo[] = [
   { numero: 30, premisa: "aumentó el costo de la bebida (BM)", conclusion: "Mantener el precio de la bebida para fidelizar (BN)", formal: "BM → BN", tipo: "sugerencia", deduce: ["BN"] },
 ];
 
+// Diccionario canónico completo (copia fiel de marcos.py, 66 proposiciones).
 const PROPOSICIONES: Proposiciones = {
   A: { desc: "Día es Fin de semana", categoria: "Contexto", ranura: "dia", valor: "fin_de_semana" },
   B: { desc: "Día es Domingo", categoria: "Contexto", ranura: "dia", valor: "domingo" },
   C: { desc: "Aumentar compra de mercadería", categoria: "Accion", ranura: "compra", valor: "aumentar" },
+  D: { desc: "Surtir para mañana, tarde y noche", categoria: "Accion", ranura: "turnos_abastecimiento", valor: "todos" },
+  E: { desc: "Evento es Partido Boca/River", categoria: "Contexto", ranura: "evento", valor: "boca_river" },
+  F: { desc: "Planificar turnos temprano y tarde", categoria: "Accion", ranura: "turnos_personal", valor: "temprano_y_tarde" },
+  G: { desc: "Comprar bebidas de forma gradual", categoria: "Accion", ranura: "estrategia_bebida", valor: "gradual" },
+  H: { desc: "No comprar bebidas de golpe", categoria: "Accion", ranura: "estrategia_bebida", valor: "no_de_golpe" },
+  I: { desc: "Evento es Desfile 23 de Agosto", categoria: "Contexto", ranura: "evento", valor: "desfile_23_agosto" },
+  J: { desc: "Competencia es Alta", categoria: "Contexto", ranura: "competencia", valor: "alta" },
+  K: { desc: "Reducir expectativa de demanda", categoria: "Accion", ranura: "expectativa_demanda", valor: "reducida" },
+  L: { desc: "Evitar sobrestock", categoria: "Accion", ranura: "riesgo_stock", valor: "evitar_sobrestock" },
   M: { desc: "Temperatura es frío", categoria: "Contexto", ranura: "temperatura", valor: "frio" },
   N: { desc: "Ofrecer menú caliente (sopas)", categoria: "Accion", ranura: "oferta_menu", valor: "caliente_sopas" },
+  O: { desc: "Mantener menú habitual", categoria: "Accion", ranura: "oferta_menu", valor: "mantener_habitual" },
+  P: { desc: "Ofrecer sándwiches y pizzas", categoria: "Accion", ranura: "oferta_menu", valor: "sandwiches_pizzas" },
   Q: { desc: "Fecha es quincena o cobro", categoria: "Contexto", ranura: "es_quincena", valor: true },
   R: { desc: "Clima es soleado", categoria: "Contexto", ranura: "clima", valor: "soleado" },
   S: { desc: "Reservas son grupos grandes", categoria: "Cliente", ranura: "reservas", valor: "grupos_grandes" },
   T: { desc: "Comportamiento es Alta Bebida y Baja Comida", categoria: "Cliente", ranura: "comportamiento", valor: "alta_bebida_baja_comida" },
+  U: { desc: "Aumentar compra de destilados y snacks", categoria: "Accion", ranura: "compras_especificas", valor: "mas_destilados_snacks" },
+  V: { desc: "Reducir compra de vegetales", categoria: "Accion", ranura: "compras_especificas", valor: "menos_vegetales" },
   W: { desc: "Tipo de cliente es Familia", categoria: "Cliente", ranura: "tipo", valor: "familia" },
+  X: { desc: "Preferencia es Menú al plato", categoria: "Cliente", ranura: "preferencia", valor: "menu_al_plato" },
+  Y: { desc: "Tipo de cliente es Jóvenes", categoria: "Cliente", ranura: "tipo", valor: "jovenes" },
+  Z: { desc: "Preferencia es Bebidas y sándwiches", categoria: "Cliente", ranura: "preferencia", valor: "bebidas_y_sandwiches" },
+  AA: { desc: "Producto es Cerveza", categoria: "Insumo", ranura: "nombre", valor: "cerveza" },
+  AB: { desc: "Prioridad de compra es Alta y Rotación muy rápida", categoria: "Accion", ranura: "prioridad_rotacion", valor: "alta_muy_rapida" },
+  AC: { desc: "Producto es Pre-pizza, Queso, Jamón o Salsa", categoria: "Insumo", ranura: "categoria", valor: "pizza_y_aderezos" },
+  AD: { desc: "Prioridad de compra es Alta y Rotación rápida", categoria: "Accion", ranura: "prioridad_rotacion", valor: "alta_rapida" },
+  AE: { desc: "Tarea es Compra Diaria", categoria: "Operacion", ranura: "tarea", valor: "compra_diaria" },
+  AF: { desc: "Desplazarse a mercados favoritos", categoria: "Accion", ranura: "metodo_compra", valor: "mercados_favoritos" },
+  AG: { desc: "Pagar con Efectivo, Transferencia o Tarjeta", categoria: "Accion", ranura: "medios_pago", valor: "efectivo_transferencia_tarjeta" },
+  AH: { desc: "Dueña no está disponible", categoria: "Operacion", ranura: "duena_disponible", valor: false },
+  AI: { desc: "Delegar compra a Encargada de caja", categoria: "Accion", ranura: "delegacion", valor: "encargada_caja" },
+  AJ: { desc: "Producto es Hielo", categoria: "Insumo", ranura: "nombre", valor: "hielo" },
+  AK: { desc: "Origen de compra son Proveedores Fijos", categoria: "Accion", ranura: "origen_compra", valor: "proveedores_fijos" },
+  AL: { desc: "Local favorito no sostiene precio", categoria: "Proveedor", ranura: "sostiene_precio", valor: false },
+  AM: { desc: "Otro local tiene precio más barato", categoria: "Proveedor", ranura: "precio_mas_barato", valor: true },
+  AN: { desc: "Cambiar de local/proveedor", categoria: "Accion", ranura: "decision_proveedor", valor: "cambiar_proveedor" },
+  AO: { desc: "Producto es Bebida Blanca, Gaseosa o Vino", categoria: "Insumo", ranura: "categoria", valor: "bebidas_generales" },
+  AP: { desc: "Destino de almacenamiento es Depósito", categoria: "Accion", ranura: "almacenamiento", valor: "deposito" },
+  AQ: { desc: "Ingresa mercadería nueva", categoria: "Operacion", ranura: "tarea", valor: "ingreso_mercaderia" },
+  AR: { desc: "Ubicar nuevo atrás y viejo adelante (FIFO / PEPS)", categoria: "Accion", ranura: "criterio_estiba", valor: "peps_fifo" },
+  AS: { desc: "Producto es Carne o Comida Diaria", categoria: "Insumo", ranura: "categoria", valor: "perecedero_diario" },
+  AT: { desc: "Tiempo de guardado corto y compra diaria", categoria: "Accion", ranura: "politica_stock", valor: "guardado_corto_diario" },
+  AU: { desc: "Producto es Carne", categoria: "Insumo", ranura: "nombre", valor: "carne" },
+  AV: { desc: "Separar en porciones con folex", categoria: "Accion", ranura: "manipulacion", valor: "fraccionar_con_folex" },
+  AW: { desc: "Producto es Carne en folex", categoria: "Insumo", ranura: "estado", valor: "fraccionada_en_folex" },
+  AX: { desc: "Congelar", categoria: "Accion", ranura: "conservacion", valor: "congelar" },
+  AY: { desc: "Ingresa comanda de Carne", categoria: "Operacion", ranura: "comanda", valor: "carne" },
+  AZ: { desc: "Sacar porción congelada directo a plancha", categoria: "Accion", ranura: "coccion", valor: "directo_a_plancha" },
+  BA: { desc: "Llega mercadería al local", categoria: "Operacion", ranura: "tarea", valor: "llegada_mercaderia" },
+  BB: { desc: "Acomodar lugares y conservar para horas pico", categoria: "Accion", ranura: "operacion_salon", valor: "preparar_para_pico" },
   BC: { desc: "Momento es Crítico y Falta Insumo", categoria: "Operacion", ranura: "quiebre_stock_critico", valor: true },
+  BD: { desc: "Negocios cercanos abiertos", categoria: "Proveedor", ranura: "cercanos_abiertos", valor: true },
+  BE: { desc: "Mandar empleado a comprar", categoria: "Accion", ranura: "gestion_crisis", valor: "comprar_urgencia_empleado" },
   BF: { desc: "Día es Domingo por la tarde", categoria: "Contexto", ranura: "horario_critico", valor: "domingo_tarde" },
   BG: { desc: "Carnicerías están cerradas", categoria: "Proveedor", ranura: "carnicerias_abiertas", valor: false },
   BH: { desc: "Dar de baja producto y ofrecer alternativa", categoria: "Accion", ranura: "gestion_crisis", valor: "baja_producto_y_alternativa" },
+  BI: { desc: "Color de carne es oscuro", categoria: "Insumo", ranura: "apariencia_carne", valor: "color_oscuro" },
+  BJ: { desc: "Separar de venta y cocinar para animales de la calle", categoria: "Accion", ranura: "destino_merma", valor: "separar_y_cocinar_animales" },
+  BK: { desc: "Aumenta costo de carne", categoria: "Insumo", ranura: "aumento_costo_carne", valor: true },
+  BL: { desc: "Aumenta precio de plato", categoria: "Accion", ranura: "ajuste_precio", valor: "trasladar_al_plato" },
+  BM: { desc: "Aumenta costo de bebida", categoria: "Insumo", ranura: "aumento_costo_bebida", valor: true },
+  BN: { desc: "Mantener precio de bebida", categoria: "Accion", ranura: "ajuste_precio", valor: "mantener_precio_bebida" },
 };
 
 const ahora = Date.now() / 1000;
@@ -366,23 +427,309 @@ function esQuincenaSol(texto: string): boolean {
   return (t.includes("quincena") || t.includes("cobro") || t.includes("sol")) && !esCrisis(t);
 }
 
+// -------------------------------------------------------------------------
+// Reglas custom del usuario (POST /reglas/validar, CRUD /reglas[/custom])
+// -------------------------------------------------------------------------
+
+/** Store en memoria: arranca con una regla de ejemplo, CRUD la muta. */
+const CUSTOM: ReglaCustom[] = [
+  {
+    id: 1,
+    antecedentes: ["M", "W"],
+    consecuentes: ["U"],
+    descripcion: "Frío + familias: reforzar snacks y destilados en barra",
+    salience: 0,
+    ts: Date.now() / 1000 - 86400,
+    activa: true,
+  },
+];
+let proxIdCustom = 2;
+
+const RE_COD = /[A-Z]{1,2}/g;
+
+/** Antecedentes de una regla base parseados del campo formal ("A ∨ B → C ∧ D"). */
+function antecedentesDe(formal: string): string[] {
+  return (formal.split("→")[0] ?? "").match(RE_COD) ?? [];
+}
+
+interface ReglaBase {
+  n: number;
+  ant: string[]; // antecedentes (premisas)
+  cons: string[]; // consecuentes (deduce)
+  or: boolean; // premisas unidas por OR (no AND)
+}
+
+const BASE: ReglaBase[] = REGLAS.map((r) => {
+  const izq = r.formal.split("→")[0] ?? "";
+  return { n: r.numero, ant: antecedentesDe(r.formal), cons: r.deduce, or: izq.includes("∨") };
+});
+
+const setEq = (a: string[], b: string[]) =>
+  a.length === b.length && a.every((x) => b.includes(x));
+const subsetOf = (a: string[], b: string[]) => a.every((x) => b.includes(x));
+const inter = (a: string[], b: string[]) => a.filter((x) => b.includes(x));
+
+function descDe(codigo: string): string {
+  return PROPOSICIONES[codigo]?.desc ?? codigo;
+}
+
+/** Simulación determinista del contrato POST /reglas/validar. */
+function validarReglaMock(body: ReglaNueva): ValidacionRegla {
+  const ant = [...new Set((body.antecedentes ?? []).map((c) => c.toUpperCase()))];
+  const con = [...new Set((body.consecuentes ?? []).map((c) => c.toUpperCase()))];
+
+  const errores: string[] = [];
+  if (ant.length === 0) errores.push("La regla necesita al menos un antecedente.");
+  if (con.length === 0) errores.push("La regla necesita al menos un consecuente.");
+  const desconocidos = [...ant, ...con].filter((c) => !PROPOSICIONES[c]);
+  if (desconocidos.length)
+    errores.push(`Códigos desconocidos en el diccionario: ${desconocidos.join(", ")}.`);
+  const circulares = inter(ant, con);
+  if (circulares.length)
+    errores.push(
+      `Regla circular trivial: ${circulares.join(", ")} figura como premisa y conclusión a la vez.`
+    );
+
+  // -- Contradicciones ----------------------------------------------------
+  const contradicciones: Contradiccion[] = [];
+  // insatisfacible: dos premisas asignan valores distintos a la misma ranura
+  const ranurasVistas = new Map<string, { codigo: string; valor: unknown }>();
+  const paresReportados = new Set<string>();
+  for (const c of ant) {
+    const p = PROPOSICIONES[c];
+    if (!p?.ranura) continue;
+    const prev = ranurasVistas.get(p.ranura);
+    if (prev && JSON.stringify(prev.valor) !== JSON.stringify(p.valor) && !paresReportados.has(p.ranura)) {
+      paresReportados.add(p.ranura);
+      contradicciones.push({
+        tipo: "insatisfacible",
+        regla: null,
+        explicacion: `“${descDe(prev.codigo)}” (${prev.codigo}) y “${p.desc}” (${c}) asignan valores distintos a la ranura «${p.ranura}»: las premisas nunca pueden cumplirse juntas.`,
+      });
+    } else if (!prev) {
+      ranurasVistas.set(p.ranura, { codigo: c, valor: p.valor });
+    }
+  }
+  // conflicto_acciones / ciclo contra reglas base
+  for (const b of BASE) {
+    if (b.or || !setEq(b.ant, ant)) continue;
+    if (setEq(b.cons, con)) continue; // idéntica va por solapamiento
+    if (con.some((c) => !b.cons.includes(c))) {
+      contradicciones.push({
+        tipo: "conflicto_acciones",
+        regla: b.n,
+        explicacion: `Con exactamente las mismas premisas que R${b.n} (${b.ant.join(" ∧ ")}), la nueva regla concluye ${con.filter((c) => !b.cons.includes(c)).join(", ")} en lugar de ${b.cons.join(", ")}: el motor elegiría por salience y una de las dos acciones quedaría opacada.`,
+      });
+    }
+  }
+  for (const b of BASE) {
+    // ciclo: R_b consume alguno de nuestros consecuentes y produce alguno de
+    // nuestros antecedentes → agregar la regla cierra un bucle a⇄c.
+    const cierra = inter(b.cons, ant);
+    const usa = inter(b.ant, con);
+    if (cierra.length && usa.length) {
+      contradicciones.push({
+        tipo: "ciclo",
+        regla: b.n,
+        explicacion: `R${b.n} deduce ${cierra.join(", ")} usando ${usa.join(", ")}; la nueva regla deduce ${usa.join(", ")} a partir de ${cierra.join(", ")}, cerrando un bucle de encadenamiento.`,
+      });
+      break;
+    }
+  }
+
+  // -- Solapamientos ------------------------------------------------------
+  const solapamientos: Solapamiento[] = [];
+  for (const b of BASE) {
+    if (setEq(b.ant, ant)) {
+      if (setEq(b.cons, con)) {
+        solapamientos.push({
+          tipo: "identica",
+          regla: b.n,
+          explicacion: `Es exactamente R${b.n} (${b.ant.join(" ∧ ")} → ${b.cons.join(" ∧ ")}): no aporta conocimiento nuevo.`,
+        });
+      }
+      continue; // mismas premisas distintos fines ya es conflicto_acciones
+    }
+    if (!b.or && subsetOf(b.ant, ant) && subsetOf(con, b.cons) && (ant.length > b.ant.length || con.length < b.cons.length)) {
+      solapamientos.push({
+        tipo: "subsumida",
+        regla: b.n,
+        explicacion: `Queda subsumida por R${b.n}: sus premisas son más estrictas (${ant.join(" ∧ ")}) y sus conclusiones ya las produce R${b.n} en más escenarios.`,
+      });
+      continue;
+    }
+    if (!b.or && subsetOf(ant, b.ant) && subsetOf(b.cons, con) && (ant.length < b.ant.length || con.length > b.cons.length)) {
+      solapamientos.push({
+        tipo: "subsume",
+        regla: b.n,
+        explicacion: `Subsuma a R${b.n}: dispara con menos premisas (${ant.join(" ∧ ")}) y produce ${inter(con, b.cons).join(", ")} igual que ella — R${b.n} quedaría redundante.`,
+      });
+      continue;
+    }
+    const compartidos = inter(con, b.cons);
+    if (compartidos.length) {
+      solapamientos.push({
+        tipo: "mismo_consecuente",
+        regla: b.n,
+        explicacion: `Concluye ${compartidos.join(", ")}, que también deduce R${b.n} (${b.ant.join(" ∧ ")} → ${b.cons.join(" ∧ ")}).`,
+      });
+    }
+  }
+
+  const identica = solapamientos.some((s) => s.tipo === "identica");
+  const subsume = solapamientos.some((s) => s.tipo === "subsume");
+  const insatisfacible = contradicciones.some((c) => c.tipo === "insatisfacible");
+  const nuncaDispara = insatisfacible || ant.length >= 4;
+
+  const habilita = BASE.filter(
+    (b) => b.ant.length > 0 && subsetOf(b.ant, con)
+  ).map((b) => b.n);
+
+  // -- Impacto simulado ---------------------------------------------------
+  const escenarios = 240;
+  const nuevos =
+    nuncaDispara || identica ? 0 : Math.max(3, 24 - ant.length * 4); // menos premisas → más cobertura
+  const habilitados = nuncaDispara ? 0 : habilita.length * 6;
+  const impacto: ImpactoRegla = {
+    veredicto: "neutro",
+    resumen: "",
+    escenarios_simulados: escenarios,
+    decisiones_antes: 120,
+    decisiones_despues: 120 + nuevos + habilitados,
+    conflictos_antes: 8,
+    conflictos_despues: 8 + contradicciones.length,
+    escenarios_nuevos_con_decision: nuevos,
+    habilita_reglas: habilita,
+    nunca_dispara: nuncaDispara,
+    razones: [],
+  };
+
+  if (insatisfacible) {
+    impacto.razones.push("Las premisas son insatisfacibles: la regla no puede disparar en ningún escenario.");
+  } else if (nuncaDispara) {
+    impacto.razones.push(
+      `Combinación de ${ant.length} premisas tan específica que no apareció en ninguno de los ${escenarios} escenarios simulados.`
+    );
+  }
+  if (contradicciones.length) {
+    impacto.razones.push(
+      `Genera ${contradicciones.length} contradicci${contradicciones.length === 1 ? "ón" : "ones"} con la base actual.`
+    );
+  }
+  if (identica) {
+    impacto.razones.push("Es idéntica a una regla existente: no cambia ninguna decisión.");
+  }
+  if (subsume) {
+    impacto.razones.push("Es más general que una regla existente: cubre más escenarios pero la vuelve redundante.");
+  }
+  if (nuevos > 0) {
+    impacto.razones.push(`Da decisión a ${nuevos} escenarios que hoy quedaban sin respuesta del motor.`);
+  }
+  if (habilita.length) {
+    impacto.razones.push(`Habilita en cascada a ${habilita.map((n) => `R${n}`).join(", ")}, que hoy no podían disparar solas.`);
+  }
+  if (!impacto.razones.length) {
+    impacto.razones.push("No se detectaron efectos relevantes sobre las decisiones simuladas.");
+  }
+
+  if (errores.length) {
+    impacto.veredicto = "invalida";
+    impacto.resumen = "La regla tiene errores de forma y no se puede evaluar.";
+    impacto.decisiones_despues = impacto.decisiones_antes;
+    impacto.conflictos_despues = impacto.conflictos_antes;
+    impacto.escenarios_nuevos_con_decision = 0;
+    impacto.habilita_reglas = [];
+    impacto.nunca_dispara = false;
+  } else if (contradicciones.length) {
+    impacto.veredicto = "empeora";
+    impacto.resumen = "La regla contradice la base de conocimiento actual.";
+  } else if (identica || (solapamientos.some((s) => s.tipo === "subsumida") && nuevos === 0)) {
+    impacto.veredicto = "neutro";
+    impacto.resumen = identica
+      ? `Ya existe una regla equivalente (${`R${solapamientos[0].regla}`}): no cambia ninguna decisión.`
+      : "No aporta cobertura nueva sobre los escenarios simulados.";
+  } else if (subsume) {
+    impacto.veredicto = "mixto";
+    impacto.resumen = "Amplía la cobertura del motor pero pisa una regla existente.";
+  } else if (nuncaDispara) {
+    impacto.veredicto = "neutro";
+    impacto.resumen = "No cambiaría ninguna decisión: la regla nunca llegaría a disparar.";
+  } else if (nuevos > 0 || habilita.length > 0) {
+    impacto.veredicto = "mejora";
+    impacto.resumen = "Cubre escenarios que hoy quedan sin decisión del motor.";
+  } else {
+    impacto.veredicto = "neutro";
+    impacto.resumen = "Impacto neutro sobre las decisiones simuladas.";
+  }
+
+  return {
+    valida: errores.length === 0,
+    errores,
+    contradicciones,
+    solapamientos,
+    impacto,
+  };
+}
+
+/** Agrega pasos de traza "R_C<id>" a un resultado si disparan reglas custom. */
+function conCustom(res: ResultadoConsulta): ResultadoConsulta {
+  const activas = CUSTOM.filter((r) => r.activa);
+  if (!activas.length) return res;
+  const memoria = new Set([...(res.iniciales ?? []), ...(res.deducidas ?? [])]);
+  const traza = [...(res.traza ?? [])];
+  const deducidas = [...(res.deducidas ?? [])];
+  const disparadas = [...(res.reglas_disparadas ?? [])];
+  let tocada = false;
+  for (const r of activas) {
+    if (!r.antecedentes.every((a) => memoria.has(a))) continue;
+    tocada = true;
+    const nuevas = r.consecuentes.filter((c) => !memoria.has(c));
+    for (const c of r.consecuentes) {
+      if (!memoria.has(c)) {
+        memoria.add(c);
+        deducidas.push(c);
+      }
+    }
+    traza.push({
+      regla: `C${r.id}`,
+      etiqueta: `R_C${r.id}`,
+      premisa: r.antecedentes.map((a) => `${descDe(a)} (${a})`).join(" y "),
+      conclusion: `${r.descripcion} → ${r.consecuentes.map((c) => `${descDe(c)} (${c})`).join(", ")}`,
+      formal: `${r.antecedentes.join(" ∧ ")} → ${r.consecuentes.join(" ∧ ")}`,
+      tipo: "sugerencia",
+      deduce: nuevas.length ? nuevas : r.consecuentes,
+      custom: true,
+    });
+    disparadas.push(`C${r.id}`);
+  }
+  if (!tocada) return res;
+  return {
+    ...res,
+    memoria: [...memoria],
+    deducidas,
+    traza,
+    reglas_disparadas: disparadas,
+    disparos: (res.disparos ?? res.traza.length) + (traza.length - res.traza.length),
+  };
+}
+
 export const mocks = {
   salud: (): Salud => SALUD,
 
   consultarTexto: (texto: string): ResultadoConsulta => {
-    if (esCrisis(texto)) return { ...CONSULTA_CRISIS, consulta_id: Math.floor(Math.random() * 1000) + 100 };
+    if (esCrisis(texto)) return conCustom({ ...CONSULTA_CRISIS, consulta_id: Math.floor(Math.random() * 1000) + 100 });
     if (esQuincenaSol(texto)) {
       // si el texto también menciona grupos, simulamos la cadena completa
       if (texto.toLowerCase().includes("grupo")) return mocks.consultarHechos(["Q", "R", "S"]);
-      return { ...CONSULTA_QUINCENA_SOL, consulta_id: Math.floor(Math.random() * 1000) + 100 };
+      return conCustom({ ...CONSULTA_QUINCENA_SOL, consulta_id: Math.floor(Math.random() * 1000) + 100 });
     }
-    return { ...CONSULTA_FRIO_FAMILIA, consulta_id: Math.floor(Math.random() * 1000) + 100 };
+    return conCustom({ ...CONSULTA_FRIO_FAMILIA, consulta_id: Math.floor(Math.random() * 1000) + 100 });
   },
 
   consultarHechos: (hechos: string[]): ResultadoConsulta => {
     const set = new Set(hechos.map((h) => h.toUpperCase()));
     if (set.has("Q") && set.has("R") && set.has("S")) {
-      return {
+      return conCustom({
         iniciales: ["Q", "R", "S"],
         no_reconocidos: [],
         memoria: ["Q", "R", "S", "T", "U", "V"],
@@ -425,15 +772,15 @@ export const mocks = {
           },
           decisiones: { nodos: [], aristas: [] },
         },
-      };
+      });
     }
-    return { ...CONSULTA_FRIO_FAMILIA, consulta_id: Math.floor(Math.random() * 1000) + 100 };
+    return conCustom({ ...CONSULTA_FRIO_FAMILIA, consulta_id: Math.floor(Math.random() * 1000) + 100 });
   },
 
   consultarCaso: (numero: number): ResultadoConsulta => {
     if (numero === 2) return mocks.consultarHechos(["Q", "R", "S"]);
-    if (numero === 3) return { ...CONSULTA_CRISIS };
-    return { ...CONSULTA_FRIO_FAMILIA };
+    if (numero === 3) return conCustom({ ...CONSULTA_CRISIS });
+    return conCustom({ ...CONSULTA_FRIO_FAMILIA });
   },
 
   historial: (): Historial => HISTORIAL,
@@ -441,4 +788,40 @@ export const mocks = {
   feedback: (_p: FeedbackRequest): FeedbackResponse => ({ estado: "ok" }),
   reglas: (): ReglaInfo[] => REGLAS,
   proposiciones: (): Proposiciones => PROPOSICIONES,
+
+  validarRegla: (body: ReglaNueva): ValidacionRegla => validarReglaMock(body),
+
+  reglasCustom: (): ReglasCustom => ({ reglas: CUSTOM.map((r) => ({ ...r })) }),
+
+  crearRegla: (body: ReglaNueva): ReglaCreada => {
+    const validacion = validarReglaMock(body);
+    if (!body.descripcion?.trim()) {
+      validacion.valida = false;
+      validacion.errores = [...validacion.errores, "La regla necesita una descripción para guardarla."];
+      validacion.impacto.veredicto = "invalida";
+    }
+    if (!validacion.valida) {
+      throw new Error(
+        `422 — La regla tiene errores: ${validacion.errores.join(" · ") || "inválida"}`
+      );
+    }
+    const nueva: ReglaCustom = {
+      id: proxIdCustom++,
+      antecedentes: body.antecedentes.map((c) => c.toUpperCase()),
+      consecuentes: body.consecuentes.map((c) => c.toUpperCase()),
+      descripcion: body.descripcion.trim(),
+      salience: body.salience ?? 0,
+      ts: Date.now() / 1000,
+      activa: true,
+    };
+    CUSTOM.push(nueva);
+    return { id: nueva.id, validacion };
+  },
+
+  eliminarReglaCustom: (id: number): { estado: string } => {
+    const i = CUSTOM.findIndex((r) => r.id === id);
+    if (i < 0) throw new Error(`404 — No existe la regla custom C${id}.`);
+    CUSTOM.splice(i, 1);
+    return { estado: "ok" };
+  },
 };

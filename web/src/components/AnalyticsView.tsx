@@ -27,6 +27,11 @@ interface Props {
   onToast: (texto: string, error?: boolean) => void;
 }
 
+// Las claves de stats.reglas pueden incluir reglas custom ("C3"): estos
+// helpers evitan romper moduloDeRegla(Number) y los labels "R<n>".
+const esIdBase = (k: string) => Number.isFinite(Number(k));
+const etiquetaDe = (k: string) => (esIdBase(k) ? `R${k}` : `R_${k}`);
+
 const TT_STYLE = {
   contentStyle: {
     background: "#1A1F2B",
@@ -78,6 +83,7 @@ export default function AnalyticsView({ refreshKey, ultimaConsultaId, onToast }:
   const porModulo = useMemo(() => {
     const acc: Record<string, number> = { A: 0, B: 0, C: 0, D: 0, E: 0 };
     for (const [n, s] of Object.entries(stats?.reglas ?? {})) {
+      if (!esIdBase(n)) continue; // custom: sin módulo propio
       acc[moduloDeRegla(Number(n))] += s.disparos;
     }
     return MODULO_ORDEN.map((m) => ({ modulo: m, nombre: MODULOS[m].nombre, disparos: acc[m] }));
@@ -86,7 +92,11 @@ export default function AnalyticsView({ refreshKey, ultimaConsultaId, onToast }:
   const topReglas = useMemo(
     () =>
       Object.entries(stats?.reglas ?? {})
-        .map(([n, s]) => ({ regla: `R${n}`, disparos: s.disparos, modulo: moduloDeRegla(Number(n)) }))
+        .map(([n, s]) => ({
+          regla: etiquetaDe(n),
+          disparos: s.disparos,
+          color: esIdBase(n) ? MODULOS[moduloDeRegla(Number(n))].color : "#8B5CF6",
+        }))
         .filter((r) => r.disparos > 0)
         .sort((a, b) => b.disparos - a.disparos)
         .slice(0, 8),
@@ -96,7 +106,7 @@ export default function AnalyticsView({ refreshKey, ultimaConsultaId, onToast }:
   const certezas = useMemo(
     () =>
       Object.entries(stats?.reglas ?? {})
-        .map(([n, s]) => ({ n: Number(n), ...s }))
+        .map(([n, s]) => ({ clave: n, etiqueta: etiquetaDe(n), ...s }))
         .filter((s) => s.aplicadas > 0)
         .sort((a, b) => (b.certeza ?? 0) - (a.certeza ?? 0)),
     [stats]
@@ -209,7 +219,7 @@ export default function AnalyticsView({ refreshKey, ultimaConsultaId, onToast }:
                   <Tooltip {...TT_STYLE} cursor={{ fill: "rgba(96,165,250,0.06)" }} />
                   <Bar dataKey="disparos" radius={[6, 6, 0, 0]}>
                     {topReglas.map((r) => (
-                      <Cell key={r.regla} fill={MODULOS[r.modulo].color} />
+                      <Cell key={r.regla} fill={r.color} />
                     ))}
                   </Bar>
                 </BarChart>
@@ -229,8 +239,8 @@ export default function AnalyticsView({ refreshKey, ultimaConsultaId, onToast }:
             </div>
           ) : (
             certezas.map((s) => (
-              <div key={s.n} className="barra-cert">
-                <span className="rn">R{s.n}</span>
+              <div key={s.clave} className="barra-cert">
+                <span className="rn">{s.etiqueta}</span>
                 <div className="track">
                   <div
                     className="fill"

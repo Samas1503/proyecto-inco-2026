@@ -22,8 +22,10 @@ const COLOR_TIPO: Record<string, string> = {
   deducida: "#60A5FA",
   accion: "#FBBF24",
   regla: "#A78BFA",
+  regla_custom: "#E879F9", // fuchsia: distintiva frente al violeta de reglas base
 };
 const COLOR_ALERTA = "#F43F5E";
+const COLOR_CUSTOM = "#E879F9";
 const COLOR_ARISTA = "#5B8DEF";
 const RELLENO = "#1A1F2B";
 
@@ -82,8 +84,15 @@ function layoutGrafo(grafo: Grafo): { pos: Map<string, Posicionado>; w: number; 
   return { pos, w: anchoTotal, h: altoTotal };
 }
 
+/** Nodo de regla disparada por una regla custom del usuario (id "C3" o "R_C3"). */
+function esReglaCustom(n: NodoGrafo): boolean {
+  if (n.tipo === "regla_custom") return true;
+  return n.tipo === "regla" && /^R?_?C\d+$/i.test(n.id);
+}
+
 function bordeNodo(n: NodoGrafo): string {
   if (n.tipo === "regla" && n.alerta) return COLOR_ALERTA;
+  if (esReglaCustom(n)) return COLOR_CUSTOM;
   return COLOR_TIPO[n.tipo] ?? "#8B93A7";
 }
 
@@ -206,6 +215,7 @@ export default function GraphView({ grafos }: { grafos: Grafos }) {
       <div className="grafo-leyenda">
         <span><i className="gl-dot" style={{ borderColor: "#2DD4BF" }} /> Hecho inicial</span>
         <span><i className="gl-dot" style={{ borderColor: "#A78BFA" }} /> Regla</span>
+        <span><i className="gl-dot" style={{ borderColor: COLOR_CUSTOM }} /> Regla custom</span>
         <span><i className="gl-dot" style={{ borderColor: "#F43F5E" }} /> Regla de alerta</span>
         <span><i className="gl-dot" style={{ borderColor: "#60A5FA" }} /> Deducida</span>
         <span><i className="gl-dot" style={{ borderColor: "#FBBF24" }} /> Acción</span>

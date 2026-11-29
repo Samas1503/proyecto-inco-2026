@@ -160,7 +160,7 @@ export default function App() {
           />
         )}
         {vista === "sesiones" && <SessionsView refreshKey={refreshKey} />}
-        {vista === "knowledge" && <KnowledgeView />}
+        {vista === "knowledge" && <KnowledgeView onToast={mostrarToast} />}
         {vista === "analytics" && (
           <AnalyticsView
             refreshKey={refreshKey}

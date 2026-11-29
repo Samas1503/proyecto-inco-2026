@@ -29,7 +29,7 @@ consistentes por request.
 """
 
 import threading
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Union
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -37,6 +37,7 @@ from pydantic import BaseModel, Field
 
 from . import __version__, historial
 from .agente import AgenteSBC, CASOS
+from .analisis import analizar_regla, _normalizar_codigos
 from .explicacion import CATALOGO
 from .grafos import REGLAS_FORMAL
 
@@ -124,8 +125,10 @@ class ConsultaRegistradaResponse(BaseModel):
     iniciales: List[str] = Field(
         ..., description="Proposiciones declaradas al iniciar la consulta."
     )
-    reglas: List[int] = Field(
-        ..., description="Reglas disparadas durante la consulta (números)."
+    reglas: List[Union[int, str]] = Field(
+        ...,
+        description="Reglas disparadas durante la consulta: enteros "
+                    "(R1..R30) o strings 'C<id>' para reglas custom.",
     )
 
 
@@ -198,6 +201,47 @@ class FeedbackResponse(BaseModel):
     regla: int = Field(
         ..., description="Regla a la que quedó asociado el feedback."
     )
+
+
+class ReglaCustomRequest(BaseModel):
+    """Cuerpo de POST /reglas/validar y POST /reglas.
+
+    Una regla custom es un AND positivo de códigos del diccionario:
+    dispara cuando TODOS sus antecedentes están en memoria y agrega sus
+    consecuentes (post-cadena sobre el resultado del motor experta).
+    """
+
+    antecedentes: List[str] = Field(
+        ...,
+        description="Códigos premisa (AND): la regla dispara si todos "
+                    "están en memoria.",
+    )
+    consecuentes: List[str] = Field(
+        ...,
+        description="Códigos conclusión: se agregan a la memoria al "
+                    "disparar la regla.",
+    )
+    descripcion: str = Field(
+        "",
+        description="Justificación legible por humanos (opcional).",
+    )
+    salience: int = Field(
+        0,
+        description="Prioridad relativa entre reglas custom en la "
+                    "post-cadena (mayor primero).",
+    )
+
+
+class ReglaCustomResponse(BaseModel):
+    """Una regla custom persistida (GET /reglas/custom)."""
+
+    id: int
+    antecedentes: List[str]
+    consecuentes: List[str]
+    descripcion: str
+    salience: int
+    ts: float
+    activa: bool
 
 
 # =====================================================================
@@ -330,6 +374,57 @@ def listar_reglas() -> List[Dict[str, Any]]:
         for numero in sorted(CATALOGO)
         if (regla := _regla_normalizada(numero)) is not None
     ]
+
+
+@app.post("/reglas/validar", tags=["reglas-custom"])
+def validar_regla_custom(pedido: ReglaCustomRequest) -> Dict[str, Any]:
+    """Analiza una regla candidata contra la base formal (sin persistirla).
+
+    Devuelve el dict completo de `analisis.analizar_regla`: errores,
+    contradicciones, solapamientos, impacto{veredicto, resumen,
+    escenarios_simulados, decisiones_antes, decisiones_despues,
+    conflictos_antes, conflictos_despues, escenarios_nuevos_con_decision,
+    habilita_reglas, nunca_dispara, razones} y el flag `valida`.
+    """
+    return analizar_regla(
+        pedido.antecedentes, pedido.consecuentes, pedido.salience)
+
+
+@app.get("/reglas/custom", tags=["reglas-custom"])
+def listar_reglas_custom() -> Dict[str, Any]:
+    """Todas las reglas custom persistidas (activas e inactivas)."""
+    return {"reglas": historial.listar_reglas_custom()}
+
+
+@app.post("/reglas", status_code=201, tags=["reglas-custom"])
+def crear_regla_custom(pedido: ReglaCustomRequest) -> Dict[str, Any]:
+    """Valida y persiste una regla custom.
+
+    Corre primero el mismo análisis que POST /reglas/validar: si hay
+    errores duros responde 422 con la lista en `detail`; si no, guarda la
+    regla activa y devuelve 201 {"id", "validacion"}.
+    """
+    validacion = analizar_regla(
+        pedido.antecedentes, pedido.consecuentes, pedido.salience)
+    if not validacion["valida"]:
+        raise HTTPException(status_code=422, detail=validacion["errores"])
+    # Se persiste la forma normalizada (códigos canónicos en mayúsculas,
+    # sin duplicados) que validó el análisis — igual criterio que el motor.
+    regla_id = historial.crear_regla_custom(
+        _normalizar_codigos(pedido.antecedentes),
+        _normalizar_codigos(pedido.consecuentes),
+        pedido.descripcion, pedido.salience)
+    return {"id": regla_id, "validacion": validacion}
+
+
+@app.delete("/reglas/custom/{regla_id}", tags=["reglas-custom"])
+def borrar_regla_custom(regla_id: int) -> Dict[str, Any]:
+    """Desactiva una regla custom (borrado lógico). 404 si no existe."""
+    if not historial.desactivar_regla_custom(regla_id):
+        raise HTTPException(
+            status_code=404,
+            detail=f"Regla custom C{regla_id} inexistente o ya inactiva.")
+    return {"estado": "ok"}
 
 
 @app.get("/reglas/{numero}", response_model=ReglaResponse, tags=["conocimiento"])
