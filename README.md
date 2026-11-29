@@ -57,6 +57,7 @@ pip install -r requirements.txt        # backend editable (-e ./backend) + strea
 
 ```bash
 sbc                          # REPL interactivo sbc> (sin args)
+sbc --texto "hace frío y vienen familias"   # consulta en lenguaje natural
 sbc --caso 1                 # caso formal 1
 sbc --hechos frio,familia    # hechos por código o alias
 sbc --caso 3 --json          # salida JSON para scripting

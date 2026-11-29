@@ -28,6 +28,7 @@ import io
 import unicodedata
 
 from .explicacion import CATALOGO, ESTADO, activar_impresion, reiniciar as reiniciar_explicacion
+from .lenguaje import normalizar, parsear, resolver_codigo  # noqa: F401  (re-export)
 from .grafos import construir_grafos
 from .marcos import (
     DICCIONARIO_PROPOSICIONES,
@@ -62,55 +63,6 @@ CASOS = {
     },
 }
 
-# Alias en lenguaje casi natural -> código de proposición. Las claves van
-# normalizadas (minúsculas, sin tildes). Pensado para la consola: el código
-# formal siempre se puede usar directamente.
-ALIASES = {
-    "frio": "M", "fria": "M", "temperatura fria": "M",
-    "familia": "W", "familias": "W",
-    "jovenes": "Y", "joven": "Y",
-    "domingo": "B", "fin de semana": "A", "finde": "A", "fin_de_semana": "A",
-    "quincena": "Q", "cobro": "Q",
-    "soleado": "R", "sol": "R",
-    "grupos grandes": "S", "grupos": "S", "grupos_grandes": "S",
-    "partido": "E", "boca river": "E", "boca_river": "E", "boca": "E",
-    "desfile": "I", "desfile 23": "I", "desfile_23_agosto": "I",
-    "competencia alta": "J",
-    "cerveza": "AA", "hielo": "AJ",
-    "compra diaria": "AE", "compra_diaria": "AE",
-    "carne": "AU", "comanda carne": "AY", "comanda de carne": "AY",
-    "bebidas generales": "AO", "bebida": "AO", "vino": "AO", "gaseosa": "AO",
-    "pizza": "AC", "pizza y aderezos": "AC",
-    "mercaderia nueva": "AQ", "llega mercaderia": "BA",
-    "faltante": "BC", "quiebre": "BC", "quiebre stock": "BC",
-    "domingo tarde": "BF", "domingo por la tarde": "BF",
-    "carnicerias cerradas": "BG", "carniceria cerrada": "BG",
-    "negocios abiertos": "BD", "cercanos abiertos": "BD",
-    "carne oscura": "BI", "color oscuro": "BI",
-    "aumento carne": "BK", "aumenta carne": "BK",
-    "aumento bebida": "BM", "aumenta bebida": "BM",
-}
-
-
-def _normalizar(texto):
-    texto = texto.strip().lower()
-    texto = "".join(c for c in unicodedata.normalize("NFD", texto)
-                    if unicodedata.category(c) != "Mn")
-    return " ".join(texto.split())
-
-
-def resolver_codigo(entrada):
-    """Resuelve una entrada de usuario a código de proposición.
-
-    Acepta el código formal en cualquier capitalización ("M", "bc") o un
-    alias normalizado ("frio", "familia"). Devuelve None si no reconoce.
-    """
-    codigo = entrada.strip().upper()
-    if codigo in DICCIONARIO_PROPOSICIONES:
-        return codigo
-    return ALIASES.get(_normalizar(entrada))
-
-
 class AgenteSBC:
     """Fachada de consulta del motor de inferencia unificado."""
 
@@ -130,6 +82,7 @@ class AgenteSBC:
         reiniciar_explicacion()
         self.iniciales = []
         self.no_reconocidos = []
+        self.ultimo_parseo = None
         self._consultado = False
 
     def _declarar(self, hechos):
@@ -174,6 +127,25 @@ class AgenteSBC:
             cargados.append(codigo)
         return cargados
 
+    def cargar_texto(self, texto):
+        """Interpreta texto libre en lenguaje natural y carga los hechos.
+
+        Devuelve el dict de parseo (codigos, reconocidos, negados) para que
+        la interfaz muestre con transparencia qué entendió el sistema.
+        Los fragmentos negados NO se cargan; las implicaciones triviales
+        (p.ej. domingo por la tarde -> domingo) sí.
+        """
+        parseo = parsear(texto)
+        self.ultimo_parseo = parseo
+        for entrada in parseo["reconocidos"]:
+            codigo = entrada["codigo"]
+            if codigo in self.iniciales:
+                continue
+            meta = DICCIONARIO_PROPOSICIONES[codigo]
+            self._declarar([HechoSimbolico(codigo=codigo, desc=meta["desc"], valor=True)])
+            self.iniciales.append(codigo)
+        return parseo
+
     def cargar_marcos(self, hechos):
         """Declara hechos ya construidos (marcos y/o HechoSimbolico)."""
         self._declarar(hechos)
@@ -206,6 +178,9 @@ class AgenteSBC:
             "disparos": ESTADO.disparos,
             "tope_alcanzado": ESTADO.disparos >= steps,
         }
+        if self.ultimo_parseo is not None:
+            # consulta en lenguaje natural: transparencia de la interpretación
+            resultado["parseo"] = self.ultimo_parseo
         if self.incluir_grafos:
             resultado["grafos"] = construir_grafos(self.iniciales, traza)
         return resultado

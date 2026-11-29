@@ -46,6 +46,41 @@ registra el comando `sbc` en el entorno.
 
 ---
 
+## 1.5 Consultas en lenguaje natural
+
+Todos los canales aceptan texto libre en español además de códigos formales.
+El módulo `motor_sbc/lenguaje.py` interpreta la consulta con un scanner
+determinista de frases del dominio (greedy longest-match global, detección de
+negación con ventana de 3 palabras y expansión de implicaciones triviales como
+"domingo por la tarde" → domingo). **No es un modelo de lenguaje**: la
+interpretación es transparente y siempre se informa qué hechos se reconocieron
+(y cuáles se descartaron por negación) para que el usuario pueda reformular.
+
+```bash
+# CLI
+sbc --texto "hace frío y vienen familias con niños"
+sbc --texto "es domingo por la tarde, no tengo carne y las carnicerías están cerradas"
+
+# API REST
+curl -X POST http://localhost:8000/consultar \
+     -H 'Content-Type: application/json' \
+     -d '{"texto": "me quedé sin cerveza y hay negocios cercanos abiertos"}'
+```
+
+```python
+# Librería
+agente = AgenteSBC()
+parseo = agente.cargar_texto("es quincena, hace calor y vienen grupos grandes")
+print(parseo["codigos"])       # ['Q', 'R', 'S']
+resultado = agente.consultar() # incluye resultado["parseo"] con la interpretación
+```
+
+En el frontend, el modo **"Lenguaje natural"** de la barra lateral ofrece un
+cuadro de texto con ejemplos; antes de las métricas se renderiza el panel
+"Interpretación de la consulta" con los hechos reconocidos (✓) y los negados
+(✗). En la API, `texto` y `hechos` son mutuamente excluyentes (422 si se mandan
+ambos o ninguno).
+
 ## 2. CLI one-shot: `sbc`
 
 Ejecuta una consulta y termina. Sin argumentos (o sin fuente de hechos),

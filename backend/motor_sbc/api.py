@@ -57,8 +57,13 @@ class ConsultaRequest(BaseModel):
     en el resultado sin cortar la consulta.
     """
 
-    hechos: List[str] = Field(
-        ..., description="Proposiciones iniciales: códigos o aliases."
+    hechos: Optional[List[str]] = Field(
+        None, description="Proposiciones iniciales: códigos o aliases."
+    )
+    texto: Optional[str] = Field(
+        None,
+        description="Consulta en lenguaje natural (alternativa a 'hechos'). "
+                    "El resultado incluye el parseo con lo reconocido.",
     )
     incluir_grafos: bool = Field(
         True,
@@ -187,22 +192,28 @@ def salud() -> SaludResponse:
 
 @app.post("/consultar", tags=["inferencia"])
 def consultar(pedido: ConsultaRequest) -> Dict[str, Any]:
-    """Ejecuta el motor con una lista de hechos iniciales.
+    """Ejecuta el motor con hechos iniciales o texto en lenguaje natural.
 
     Acepta códigos formales ("M", "W") y aliases ("frio", "familia").
     Devuelve el resultado completo de AgenteSBC.consultar(): iniciales,
     no_reconocidos, memoria, deducidas, traza, reglas_disparadas, alertas,
     disparos, tope_alcanzado y (salvo incluir_grafos=false) los grafos.
     """
-    hechos = [h for h in pedido.hechos if str(h).strip()]
-    if not hechos:
+    texto = (pedido.texto or "").strip()
+    hechos = [h for h in (pedido.hechos or []) if str(h).strip()]
+    if bool(texto) == bool(hechos):
         raise HTTPException(
             status_code=422,
             detail=(
-                "La lista 'hechos' no puede estar vacía: indicá al menos "
-                "un código de proposición (p. ej. 'M') o un alias "
-                "(p. ej. 'frio')."
+                "Indicá exactamente una fuente: 'texto' con una consulta en "
+                "lenguaje natural (p. ej. 'hace frío y vienen familias') o "
+                "'hechos' con códigos/aliases (p. ej. ['M', 'W'])."
             ),
+        )
+    if texto:
+        return _ejecutar_consulta(
+            lambda agente: agente.cargar_texto(texto),
+            incluir_grafos=pedido.incluir_grafos,
         )
     return _ejecutar_consulta(
         lambda agente: agente.cargar_hechos(hechos),

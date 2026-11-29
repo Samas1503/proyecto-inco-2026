@@ -73,6 +73,52 @@ def ejecutar_caso(numero):
     return agente.consultar()
 
 
+def ejecutar_texto(texto):
+    """Ejecuta una consulta escrita en lenguaje natural.
+
+    El agente interpreta el texto (scanner de frases del dominio con greedy
+    longest-match y detección de negación, ver motor_sbc/lenguaje.py) y el
+    resultado incluye el parseo transparente de lo reconocido.
+    """
+    agente = AgenteSBC()
+    agente.cargar_texto(texto)
+    return agente.consultar()
+
+
+def mostrar_parseo(parseo):
+    """Render transparente de cómo el sistema interpretó el texto libre."""
+    st.markdown("### Interpretación de la consulta")
+    if not parseo["reconocidos"] and not parseo["negados"]:
+        st.warning(
+            "No se reconoció ningún hecho del dominio en el texto. "
+            "Probá mencionar clima (frío, sol), tipo de clientes (familias, jóvenes), "
+            "stock (faltantes, mercadería), eventos o proveedores."
+        )
+        return
+    if parseo["reconocidos"]:
+        st.markdown("**Hechos reconocidos** (se cargan en la memoria de trabajo):")
+        for entrada in parseo["reconocidos"]:
+            marca = " · _implicado_" if entrada.get("implicado") else ""
+            st.markdown(
+                f"- ✅ **{entrada['codigo']}** — {descripcion(entrada['codigo'])}{marca} "
+                f"<br><small>reconocido en: “{entrada['frase']}”</small>",
+                unsafe_allow_html=True,
+            )
+    if parseo["negados"]:
+        st.markdown("**Descartados por negación** (NO se cargan):")
+        for entrada in parseo["negados"]:
+            st.markdown(
+                f"- ❌ **{entrada['codigo']}** — {descripcion(entrada['codigo'])} "
+                f"<br><small>negado en: “{entrada['frase']}”</small>",
+                unsafe_allow_html=True,
+            )
+    st.caption(
+        "La interpretación es determinista (coincidencia de frases del dominio, "
+        "no un modelo de lenguaje): si algo no se reconoció como esperabas, "
+        "reformulá la consulta con términos del glosario."
+    )
+
+
 def construir_hechos_personalizados(v):
     """Construye marcos y proposiciones a partir de las respuestas del formulario."""
     hechos = []
@@ -246,6 +292,9 @@ def mostrar_resultado(resultado, fuente, run_id):
     st.subheader("Resultado de la inferencia")
     st.caption(f"Resultado correspondiente a: {fuente}")
 
+    if resultado.get("parseo") is not None:
+        mostrar_parseo(resultado["parseo"])
+
     cols = st.columns(3)
     cols[0].metric("Reglas disparadas", len(resultado["reglas_disparadas"]))
     cols[1].metric("Proposiciones deducidas", len(resultado["deducidas"]))
@@ -379,7 +428,7 @@ def main():
 
     with st.sidebar:
         st.header("Modo de ejecución")
-        modo = st.radio("Seleccionar entrada", ["Casos formales", "Escenario personalizado"])
+        modo = st.radio("Seleccionar entrada", ["Lenguaje natural", "Casos formales", "Escenario personalizado"])
         st.divider()
         st.markdown("**Trazabilidad**")
         st.markdown("Cada recomendación muestra premisa, conclusión, regla y forma lógica. Los grafos permiten replay por ciclo o exploración interactiva.")
@@ -392,7 +441,31 @@ def main():
     st.session_state.setdefault("run_id", 0)
 
     resultado, fuente = None, None
-    if modo == "Casos formales":
+    if modo == "Lenguaje natural":
+        st.markdown("### Consultá al motor en lenguaje natural")
+        st.caption(
+            "Escribí la situación del día con tus palabras: el sistema interpreta el texto, "
+            "te muestra qué hechos reconoció y ejecuta el motor de inferencia con ellos."
+        )
+        with st.expander("Ejemplos de consultas"):
+            st.markdown(
+                "- *Hoy hace frío y vienen familias con niños*\n"
+                "- *Es quincena, hace calor y hay reservas de grupos grandes de jóvenes*\n"
+                "- *Es domingo por la tarde, las carnicerías están cerradas y no tengo carne*\n"
+                "- *Hay partido de Boca y la competencia está alta*\n"
+                "- *Me quedé sin cerveza y los negocios cercanos están abiertos*\n"
+                "- *La carne está oscura y aumentó el costo de la bebida*"
+            )
+        texto = st.text_area(
+            "Situación del día",
+            placeholder="Ej.: hoy hace frío, es domingo y vienen familias con niños…",
+            height=100,
+        )
+        if st.button("Consultar al motor de inferencia", type="primary", disabled=not texto.strip()):
+            with st.spinner("Interpretando la consulta y ejecutando el motor..."):
+                resultado = ejecutar_texto(texto.strip())
+                fuente = f'Lenguaje natural: "{texto.strip()}"'
+    elif modo == "Casos formales":
         numero = st.selectbox("Caso de uso", [1, 2, 3], format_func=lambda n: CASOS[n]["titulo"])
         caso = CASOS[numero]
         st.info(

@@ -120,6 +120,21 @@ def imprimir_resumen(resultado, detalle=False):
         print(" [AVISO] Se alcanzó el tope de disparos: posible bucle de reglas.")
 
 
+def imprimir_parseo(parseo):
+    """Muestra cómo el sistema interpretó la consulta en lenguaje natural."""
+    print("\nInterpretación de la consulta:")
+    if not parseo["reconocidos"] and not parseo["negados"]:
+        print("  (no se reconoció ningún hecho del dominio; "
+              "probá mencionar clima, clientes, stock o eventos)")
+    for entrada in parseo["reconocidos"]:
+        marca = " (implicado)" if entrada.get("implicado") else ""
+        print(f"  ✓ {entrada['codigo']:<4} {descripcion(entrada['codigo'])}{marca}"
+              f"   <- \"{entrada['frase']}\"")
+    for entrada in parseo["negados"]:
+        print(f"  ✗ {entrada['codigo']:<4} {descripcion(entrada['codigo'])}"
+              f"   <- \"{entrada['frase']}\" (descartado por negación)")
+
+
 def imprimir_resultado(resultado, titulo=None, detalle=False, paso_a_paso=False):
     """Reporte completo de una consulta: avisos + hechos + traza + resumen."""
     if titulo:
@@ -324,6 +339,9 @@ def construir_parser():
                              "coma o espacio (p.ej.: --hechos M,W o --hechos frio familia)")
     fuente.add_argument("--interactivo", action="store_true",
                         help="carga los hechos del día con preguntas guiadas")
+    fuente.add_argument("--texto", metavar="FRASE",
+                        help="consulta en lenguaje natural "
+                             "(p.ej.: --texto 'hace frío y vienen familias')")
     parser.add_argument("--json", action="store_true",
                         help="salida JSON puro por stdout (avisos van a stderr)")
     parser.add_argument("--paso-a-paso", dest="paso_a_paso", action="store_true",
@@ -344,6 +362,11 @@ def _cargar_fuente(agente, args, entradas):
     if args.caso is not None:
         agente.cargar_caso(args.caso)
         return CASOS[args.caso]["titulo"]
+    if args.texto:
+        parseo = agente.cargar_texto(args.texto)
+        if not args.json:
+            imprimir_parseo(parseo)
+        return f'Consulta en lenguaje natural: "{args.texto}"'
     if args.interactivo:
         hechos = cargar_interactivo_completo()   # puede lanzar EntradaTerminada
         agente.cargar_marcos(hechos)
@@ -367,7 +390,7 @@ def main(argv=None):
     args = construir_parser().parse_args(argv)
     entradas = aplanar_entradas(args.hechos)
 
-    if args.caso is None and not entradas and not args.interactivo:
+    if args.caso is None and not entradas and not args.interactivo and not args.texto:
         if args.json or args.grafo or args.grafo_decisiones \
                 or args.paso_a_paso or args.detalle:
             print("[sbc] Sin fuente de hechos se abre el REPL "
