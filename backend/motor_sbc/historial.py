@@ -24,7 +24,7 @@ import sqlite3
 import time
 from pathlib import Path
 
-_DIR_DATOS = Path(__file__).resolve().parents[2] / "datos"
+_DIR_DATOS = Path(__file__).resolve().parents[1] / "datos"
 DB_PATH = Path(os.environ.get("SBC_HISTORIAL_DB", _DIR_DATOS / "historial.db"))
 
 _ESQUEMA = """

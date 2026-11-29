@@ -12,3 +12,7 @@ dist/
 
 # Entorno virtual local
 .venv/
+
+# Historial runtime (artefactos, no versionar)
+datos/
+backend/datos/*.db

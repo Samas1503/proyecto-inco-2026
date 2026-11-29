@@ -1,0 +1,18 @@
+# Dependencias congeladas para el deploy serverless del backend (Vercel).
+#
+# MANIFIESTO CANÓNICO de referencia: el archivo que Vercel instala
+# efectivamente es `api/requirements.txt` (mismo contenido), porque Vercel
+# descubre dependencias desde el directorio del entrypoint `api/index.py`
+# hacia la raíz. Este duplicado vive junto al paquete para reproducibilidad:
+#
+#   pip install -r backend/requirements-deploy.txt -e ./backend
+#
+# sirve para simular el entorno del deploy en cualquier máquina.
+#
+# Versiones espejo del .venv del proyecto (Python 3.12):
+fastapi==0.165.0
+uvicorn==0.55.0
+experta==1.9.4
+frozendict==1.2
+# Driver Postgres para Neon (extra opcional; no instalado en .venv local).
+psycopg[binary]>=3.2,<4

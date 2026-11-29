@@ -1,0 +1,8 @@
+# Proyecto Vercel del backend (root directory: backend/)
+frontend/
+web/
+docs/
+tests/
+datos/
+.venv/
+**/__pycache__/

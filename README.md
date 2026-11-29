@@ -186,3 +186,21 @@ El informe final reconoce explícitamente estas limitaciones; no son errores de 
 2. Martínez Santiago, Fernando: *Tutorial de CLIPS (I)*, Universidad de Jaén.
 3. Minsky, Marvin (1974): *A Framework for Representing Knowledge*.
 4. Material de la cátedra InCo 2026, FI-UNJu.
+
+---
+
+## ☁️ Despliegue
+
+El monorepo se publica como **dos proyectos Vercel** sobre este mismo repo
+más una base **Neon** (Postgres serverless):
+
+* **Backend** (`sbc-api`): FastAPI en [`backend/api/index.py`](api/index.py) como
+  función serverless, dependencias congeladas en `backend/api/requirements.txt` y
+  routing en [`backend/vercel.json`](backend/vercel.json). El historial persiste en Neon vía
+  `SBC_DATABASE_URL` — el filesystem serverless no conserva el SQLite local.
+* **Frontend** (`sbc-web`): app Vite + React en `web/` con `VITE_API_URL`
+  apuntando al backend. El Streamlit legacy de `frontend/` queda solo para
+  desarrollo local.
+
+Guía paso a paso (dashboard y CLI, verificación con `curl`, limitaciones y
+troubleshooting): [`docs/10_despliegue_vercel_neon.md`](docs/10_despliegue_vercel_neon.md).

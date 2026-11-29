@@ -1,0 +1,76 @@
+import {
+  BarChart3,
+  BookOpen,
+  History,
+  MessageSquare,
+  Wrench,
+} from "lucide-react";
+import type { Salud } from "../types";
+
+export type Vista = "chat" | "sesiones" | "knowledge" | "analytics" | "tools";
+
+const NAV_PRINCIPAL: { id: Vista; label: string; Icon: typeof MessageSquare }[] = [
+  { id: "chat", label: "Chat", Icon: MessageSquare },
+  { id: "sesiones", label: "Sesiones", Icon: History },
+  { id: "knowledge", label: "Knowledge", Icon: BookOpen },
+];
+
+const NAV_SECUNDARIO: { id: Vista; label: string; Icon: typeof MessageSquare }[] = [
+  { id: "analytics", label: "Analytics", Icon: BarChart3 },
+  { id: "tools", label: "Tools", Icon: Wrench },
+];
+
+interface Props {
+  vista: Vista;
+  onCambiar: (v: Vista) => void;
+  salud: Salud | null;
+  abierta: boolean;
+}
+
+export default function Sidebar({ vista, onCambiar, salud, abierta }: Props) {
+  const online = salud?.estado === "ok";
+  return (
+    <aside className={`sidebar ${abierta ? "abierta" : ""}`}>
+      <div className="sidebar-brand">
+        <div className="brand-avatar">🍽️</div>
+        <div>
+          <div className="brand-name">SBC</div>
+          <div className="brand-sub">Inventarios gastronómicos</div>
+        </div>
+      </div>
+
+      {NAV_PRINCIPAL.map(({ id, label, Icon }) => (
+        <button
+          key={id}
+          className={`nav-item ${vista === id ? "activo" : ""}`}
+          onClick={() => onCambiar(id)}
+        >
+          <Icon size={17} strokeWidth={1.9} />
+          {label}
+        </button>
+      ))}
+
+      <div className="nav-divider" />
+
+      {NAV_SECUNDARIO.map(({ id, label, Icon }) => (
+        <button
+          key={id}
+          className={`nav-item ${vista === id ? "activo" : ""}`}
+          onClick={() => onCambiar(id)}
+        >
+          <Icon size={17} strokeWidth={1.9} />
+          {label}
+        </button>
+      ))}
+
+      <div className="sidebar-foot">
+        <div className="estado-mini">
+          <span className={`punto ${online ? "on" : "off"}`} />
+          {online ? `Motor ${salud?.motor ?? ""} · v${salud?.version ?? "?"}` : "Motor sin conexión"}
+        </div>
+        <div>{online ? `${salud?.reglas ?? 30} reglas · 66 proposiciones` : "API en :8000"}</div>
+        <div>InCo 2026 · FI-UNJu</div>
+      </div>
+    </aside>
+  );
+}
