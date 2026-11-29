@@ -1,0 +1,62 @@
+# Maintainer: Samas1503 <https://github.com/Samas1503>
+#
+# PKGBUILD de sbc-inventarios: instala el binario autocontenido
+# (PyInstaller onefile) publicado como asset del GitHub Release v1.1.0.
+#
+# Uso:
+#   cd frontend/packaging/arch
+#   makepkg -si            # descarga el tarball del release, verifica e instala
+#
+# El source es el tarball del release (binario ya compilado), no el código:
+# el paquete instala /opt/sbc-inventarios/ + lanzador en /usr/bin + entrada
+# .desktop + ícono, igual que el .deb de frontend/packaging/debian/.
+#
+# IMPORTANTE: sha256sums corresponde al tarball subido al release v1.1.0.
+# Si ese asset se regenera (p. ej. re-build del CI), hay que actualizar el
+# hash aquí — `makepkg -g` lo calcula una vez descargado el nuevo tarball.
+
+pkgname=sbc-inventarios
+pkgver=1.1.0
+pkgrel=1
+pkgdesc="Sistema experto de inventarios de restaurante - programa local (binario autocontenido, dashboard web en localhost:8080)"
+arch=('x86_64')
+url="https://github.com/Samas1503/proyecto-inco-2026"
+license=('unknown')
+# Binario autocontenido: incluye el runtime de Python y sus librerías.
+# No depende de python ni de nada instalable; solo de una glibc >= a la
+# del runner de CI (ubuntu-latest, ver packaging/README.md).
+depends=()
+# !strip: strippear un ejecutable PyInstaller puede corromper el archive
+# embebido (los estáticos viajan appendados al binario). !debug evita
+# generar un paquete -debug vacío de sentido para un binario precompilado.
+options=('!strip' '!debug')
+optdepends=(
+    'xdg-utils: para abrir el navegador por defecto automáticamente'
+)
+source=("${pkgname}-${pkgver}-linux-x86_64.tar.gz::https://github.com/Samas1503/proyecto-inco-2026/releases/download/v${pkgver}/sbc-inventarios-linux-x86_64.tar.gz"
+        "sbc-inventarios.launcher"
+        "sbc-inventarios.desktop"
+        "sbc-inventarios.svg")
+sha256sums=('776f5b0199967a77f91dedef7d39068f00390c42b35de3736e4121907e632e4f'
+            'SKIP'
+            'SKIP'
+            'SKIP')
+# SKIP en los archivos locales: viajan en este mismo directorio y cambian con
+# el repo; no hay URL estable contra la que fijar un hash.
+
+package() {
+    cd "$srcdir/sbc-inventarios-linux-x86_64"
+
+    # Binario + ícono en /opt (autocontenido, como en el .deb)
+    install -Dm755 sbc-inventarios "$pkgdir/opt/sbc-inventarios/sbc-inventarios"
+    install -Dm644 "$srcdir/sbc-inventarios.svg" "$pkgdir/opt/sbc-inventarios/icono.svg"
+
+    # Lanzador en PATH
+    install -Dm755 "$srcdir/sbc-inventarios.launcher" "$pkgdir/usr/bin/sbc-inventarios"
+
+    # Entrada de escritorio + ícono del tema
+    install -Dm644 "$srcdir/sbc-inventarios.desktop" \
+        "$pkgdir/usr/share/applications/sbc-inventarios.desktop"
+    install -Dm644 "$srcdir/sbc-inventarios.svg" \
+        "$pkgdir/usr/share/icons/hicolor/scalable/apps/sbc-inventarios.svg"
+}

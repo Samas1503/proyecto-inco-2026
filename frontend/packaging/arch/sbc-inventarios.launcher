@@ -1,0 +1,11 @@
+#!/bin/sh
+# Lanzador del paquete Arch sbc-inventarios (instalado en /usr/bin).
+# El binario vive en /opt/sbc-inventarios/; se cd-ea ahí para que cualquier
+# archivo relativo quede junto al programa y luego se reemplaza el proceso.
+#
+# Nota: /opt/sbc-inventarios no es escribible por usuarios comunes, así que
+# el config.js editable se materializa en ~/.config/sbc-inventarios/
+# (fallback automático de servir.py). Para cambiar de backend editá ese
+# archivo, no el del paquete.
+cd /opt/sbc-inventarios || exit 1
+exec ./sbc-inventarios "$@"
