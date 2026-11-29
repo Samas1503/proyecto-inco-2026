@@ -137,12 +137,20 @@ def construir_grafos(iniciales, traza):
     }
 
 
-_ESTILOS_NODO = {
-    "inicial":  ("box", "#b7f5c8", "black"),
-    "deducida": ("ellipse", "#bcd4ff", "black"),
-    "accion":   ("ellipse", "#ffe08a", "black"),
-    "regla":    ("diamond", "#ffc9a3", "black"),
+# Paleta "node-editor" oscura, alineada con la vista interactiva del
+# frontend (streamlit-agraph): tarjetas oscuras con borde de color por tipo.
+_COLOR_BORDE_TIPO = {
+    "inicial":  "#2DD4BF",   # teal
+    "deducida": "#60A5FA",   # azul
+    "accion":   "#FBBF24",   # dorado
+    "regla":    "#A78BFA",   # violeta
 }
+_COLOR_BORDE_ALERTA = "#F43F5E"      # rosa/rojo para reglas de alerta
+_COLOR_RELLENO = "#1E1B33"           # tarjeta oscura
+_COLOR_RELLENO_ACTUAL = "#2A2450"    # nodo del ciclo actual (replay)
+_COLOR_TEXTO = "#EDEBFF"
+_COLOR_ARISTA = "#5B8DEF"            # azul brillante
+_COLOR_ARISTA_TEXTO = "#A9A3D8"      # etiqueta con el número de ciclo
 
 
 def a_dot(grafo, hasta_ciclo=None, titulo="Grafo de inferencia"):
@@ -151,6 +159,10 @@ def a_dot(grafo, hasta_ciclo=None, titulo="Grafo de inferencia"):
     hasta_ciclo: si se indica, solo incluye reglas/deducciones de ciclos
     menores o iguales (reproducción paso a paso de la inferencia); los
     nodos del ciclo exacto se resaltan.
+
+    Estética oscura tipo node-editor: bgcolor transparente (el lienzo lo
+    aporta el tema de la app), nodos como tarjetas redondeadas oscuras con
+    borde coloreado por tipo, aristas azul brillante de grosor 2.
     """
     def visible(n):
         if hasta_ciclo is None or n["tipo"] == "inicial":
@@ -167,20 +179,27 @@ def a_dot(grafo, hasta_ciclo=None, titulo="Grafo de inferencia"):
         f'digraph "{titulo}" {{',
         "  rankdir=LR;",
         '  graph [fontname="Helvetica", bgcolor="transparent"];',
-        '  node [fontname="Helvetica", fontsize=10, style=filled];',
-        '  edge [fontname="Helvetica", fontsize=9];',
+        '  node [fontname="Helvetica", fontsize=10, shape=box, '
+        'style="rounded,filled", margin="0.14,0.09"];',
+        f'  edge [fontname="Helvetica", fontsize=9, color="{_COLOR_ARISTA}", '
+        f'fontcolor="{_COLOR_ARISTA_TEXTO}", penwidth=2.0, arrowsize=0.8];',
     ]
     for n in nodos:
-        forma, color, fontcolor = _ESTILOS_NODO.get(n["tipo"], ("ellipse", "white", "black"))
+        borde = _COLOR_BORDE_TIPO.get(n["tipo"], "#8B85B8")
+        relleno = _COLOR_RELLENO
         actual = hasta_ciclo is not None and n.get("ciclo") == hasta_ciclo and n["tipo"] != "inicial"
-        penwidth = "3.0" if actual else "1.0"
+        if actual:
+            penwidth = "3.0"
+            relleno = _COLOR_RELLENO_ACTUAL
+        else:
+            penwidth = "1.4"
         if n["tipo"] == "regla" and n.get("alerta"):
-            color = "#ff9d9d"
+            borde = _COLOR_BORDE_ALERTA
         etiqueta = n["etiqueta"].replace('"', "'")
         if n["tipo"] == "regla" and n.get("ciclo"):
             etiqueta = f'{etiqueta} (ciclo {n["ciclo"]})'
-        lineas.append(f'  "{n["id"]}" [shape={forma}, fillcolor="{color}", '
-                      f'fontcolor="{fontcolor}", penwidth={penwidth}, label="{etiqueta}"];')
+        lineas.append(f'  "{n["id"]}" [fillcolor="{relleno}", color="{borde}", '
+                      f'fontcolor="{_COLOR_TEXTO}", penwidth={penwidth}, label="{etiqueta}"];')
     for a in aristas:
         estilo = "dashed" if a["tipo"] == "or" else "solid"
         label = f' [label="{a["ciclo"]}", style={estilo}]' if a["tipo"] == "conclusion" else f" [style={estilo}]"

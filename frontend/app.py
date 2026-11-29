@@ -47,20 +47,190 @@ except ImportError:
 # Metadata de los casos formales (titulo, iniciales, esperadas, nota).
 CASOS = AgenteSBC.casos_disponibles()
 
-# Paleta por tipo de nodo para la vista interactiva.
+# Paleta "node-editor oscuro" para los grafos (interactivo y estático).
+# El color va en el BORDE de las tarjetas; el relleno es oscuro en todos.
 COLORES_TIPO = {
-    "inicial": "#4CAF50",   # verde
-    "deducida": "#3E8EDE",  # azul
-    "accion": "#DAA520",    # dorado
-    "regla": "#EF8231",     # naranja
+    "inicial": "#2DD4BF",   # teal
+    "deducida": "#60A5FA",  # azul
+    "accion": "#FBBF24",    # dorado
+    "regla": "#A78BFA",     # violeta
 }
-COLOR_ALERTA = "#D33F3F"    # rojo (reglas R27/R28 y nodos marcados como alerta)
-FORMAS_TIPO = {
-    "inicial": "box",
-    "deducida": "ellipse",
-    "accion": "star",
-    "regla": "diamond",
+COLOR_ALERTA = "#F43F5E"    # rosa/rojo (reglas R27/R28 y nodos marcados como alerta)
+COLOR_NODO_FONDO = "#1E1B33"    # relleno de las tarjetas de nodo
+COLOR_NODO_FONDO_HOVER = "#2A2450"
+COLOR_TEXTO_NODO = "#EDEBFF"
+COLOR_ARISTA = "#4E7DD0"        # azul brillante de las aristas
+COLOR_ARISTA_HOVER = "#A78BFA"  # violeta al pasar el mouse / seleccionar
+
+# Hoja de estilo de la app: oscuro violeta "premium" tipo SaaS de IA.
+# Selectores apuntados a los data-testid estables de Streamlit 1.x.
+_CSS = """
+<style>
+/* ---------- fondo general ---------- */
+[data-testid="stAppViewContainer"] {
+    background:
+        radial-gradient(1100px 500px at 75% -10%, rgba(139, 92, 246, 0.10), transparent 60%),
+        #0E0A1F;
 }
+[data-testid="stHeader"] { background: transparent; }
+[data-testid="stMain"] { background: transparent; }
+
+/* ---------- sidebar (más oscura que el lienzo) ---------- */
+[data-testid="stSidebar"],
+[data-testid="stSidebarContent"] {
+    background-color: #0A0718 !important;
+}
+[data-testid="stSidebarContent"] {
+    border-right: 1px solid rgba(139, 92, 246, 0.18);
+}
+
+/* ---------- tipografía ---------- */
+h1, h2, h3 { color: #F3F0FF; letter-spacing: -0.01em; }
+[data-testid="stCaptionContainer"], small { color: #9B93C9 !important; }
+a { color: #A78BFA; }
+code { color: #C4B5FD; }
+hr { border-color: rgba(139, 92, 246, 0.22); }
+
+/* ---------- métricas como cards ---------- */
+div[data-testid="stMetric"] {
+    background: linear-gradient(160deg, #1E1738 0%, #1A1430 100%);
+    border: 1px solid rgba(139, 92, 246, 0.28);
+    border-radius: 14px;
+    padding: 14px 18px;
+    box-shadow: 0 6px 22px rgba(10, 6, 30, 0.45);
+}
+div[data-testid="stMetric"] [data-testid="stMetricLabel"] p { color: #9B93C9; }
+div[data-testid="stMetric"] [data-testid="stMetricValue"] { color: #A78BFA; }
+
+/* ---------- botones ---------- */
+button[data-testid="stBaseButton-primary"],
+button[data-testid="stBaseButton-primaryFormSubmit"] {
+    background: linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%) !important;
+    color: #FFFFFF !important;
+    border: 1px solid rgba(196, 181, 253, 0.45) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 4px 18px rgba(139, 92, 246, 0.38);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+button[data-testid="stBaseButton-primary"]:hover,
+button[data-testid="stBaseButton-primaryFormSubmit"]:hover {
+    background: linear-gradient(135deg, #A78BFA 0%, #8B5CF6 100%) !important;
+    box-shadow: 0 6px 24px rgba(139, 92, 246, 0.55);
+    transform: translateY(-1px);
+}
+button[data-testid="stBaseButton-secondary"],
+button[data-testid="stBaseButton-secondaryFormSubmit"] {
+    background: #1E1738 !important;
+    color: #C4B5FD !important;
+    border: 1px solid rgba(139, 92, 246, 0.40) !important;
+    border-radius: 10px !important;
+}
+button[data-testid="stBaseButton-secondary"]:hover,
+button[data-testid="stBaseButton-secondaryFormSubmit"]:hover {
+    border-color: #A78BFA !important;
+    color: #EDEBFF !important;
+    box-shadow: 0 3px 14px rgba(139, 92, 246, 0.30);
+}
+button:disabled { opacity: 0.45; }
+
+/* ---------- expanders y formularios como paneles ---------- */
+[data-testid="stExpander"] {
+    background-color: #181230;
+    border: 1px solid rgba(139, 92, 246, 0.22) !important;
+    border-radius: 12px !important;
+}
+[data-testid="stExpander"] summary { color: #C4B5FD; }
+[data-testid="stForm"] {
+    background-color: #16102B;
+    border: 1px solid rgba(139, 92, 246, 0.22);
+    border-radius: 14px;
+    padding: 18px 20px;
+}
+
+/* ---------- inputs ---------- */
+[data-testid="stTextInput"] input,
+[data-testid="stTextArea"] textarea,
+[data-testid="stNumberInput"] input {
+    background-color: #14102B !important;
+    color: #F3F0FF !important;
+    border: 1px solid rgba(139, 92, 246, 0.30) !important;
+    border-radius: 10px !important;
+}
+[data-testid="stTextInput"] input:focus,
+[data-testid="stTextArea"] textarea:focus,
+[data-testid="stNumberInput"] input:focus {
+    border-color: #8B5CF6 !important;
+    box-shadow: 0 0 0 1px #8B5CF6, 0 0 16px rgba(139, 92, 246, 0.35) !important;
+}
+[data-testid="stSelectbox"] [data-baseweb="select"] > div,
+[data-testid="stMultiSelect"] [data-baseweb="select"] > div {
+    background-color: #14102B !important;
+    border-color: rgba(139, 92, 246, 0.30) !important;
+    border-radius: 10px !important;
+}
+[data-baseweb="select"] * { color: #F3F0FF; }
+[data-testid="stSlider"] [data-baseweb="slider"] div[role="slider"] {
+    background-color: #8B5CF6;
+    box-shadow: 0 0 10px rgba(139, 92, 246, 0.6);
+}
+[data-testid="stCheckbox"] label, [data-testid="stRadio"] label { color: #DCD6F7; }
+
+/* ---------- tabs ---------- */
+[data-testid="stTabs"] [data-baseweb="tab-list"] {
+    gap: 6px;
+    border-bottom: 1px solid rgba(139, 92, 246, 0.22);
+}
+[data-testid="stTabs"] [data-baseweb="tab"] {
+    color: #9B93C9;
+    border-radius: 8px 8px 0 0;
+}
+[data-testid="stTabs"] [data-baseweb="tab"][aria-selected="true"] {
+    color: #EDEBFF;
+    background-color: rgba(139, 92, 246, 0.14);
+}
+[data-testid="stTabs"] [data-baseweb="tab-highlight"] {
+    background-color: #8B5CF6;
+}
+
+/* ---------- alertas (info/success/warning/error) ---------- */
+[data-testid="stAlert"] {
+    border-radius: 12px !important;
+    border: 1px solid rgba(139, 92, 246, 0.25);
+    background-color: rgba(139, 92, 246, 0.08);
+}
+[data-testid="stAlert"]:has([data-testid="stAlertContentSuccess"]) {
+    border-color: rgba(45, 212, 191, 0.40);
+    background-color: rgba(45, 212, 191, 0.08);
+}
+[data-testid="stAlert"]:has([data-testid="stAlertContentError"]) {
+    border-color: rgba(244, 63, 94, 0.45);
+    background-color: rgba(244, 63, 94, 0.09);
+}
+[data-testid="stAlert"]:has([data-testid="stAlertContentWarning"]) {
+    border-color: rgba(251, 191, 36, 0.40);
+    background-color: rgba(251, 191, 36, 0.08);
+}
+[data-testid="stAlert"]:has([data-testid="stAlertContentInfo"]) {
+    border-color: rgba(96, 165, 250, 0.40);
+    background-color: rgba(96, 165, 250, 0.08);
+}
+[data-testid="stAlert"] p { color: #EDEBFF; }
+
+/* ---------- scrollbars ---------- */
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: #0A0718; }
+::-webkit-scrollbar-thumb {
+    background: rgba(139, 92, 246, 0.35);
+    border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(139, 92, 246, 0.55); }
+</style>
+"""
+
+
+def inyectar_estilos():
+    """Aplica la hoja de estilo oscuro-violeta de la app."""
+    st.markdown(_CSS, unsafe_allow_html=True)
 
 
 def descripcion(codigo):
@@ -199,7 +369,14 @@ def ejecutar_personalizado(valores):
 
 
 def _render_agraph(grafo):
-    """Render interactivo del grafo completo con streamlit-agraph."""
+    """Render interactivo del grafo completo con streamlit-agraph.
+
+    Estética "node-editor" oscura: tarjetas con borde coloreado por tipo
+    sobre lienzo violeta-negro y aristas bezier azul brillante. El dict
+    ``color`` y los kwargs extra pasan tal cual a vis-network (streamlit-
+    agraph serializa ``Node/Edge.__dict__`` al DataSet y ``Config`` a las
+    opciones globales de la red).
+    """
     etiquetas = {}
     nodos = []
     for n in grafo["nodos"]:
@@ -208,23 +385,46 @@ def _render_agraph(grafo):
         titulo = n["etiqueta"]
         if n.get("ciclo"):
             titulo = f"{titulo} · ciclo {n['ciclo']}"
+        borde = COLOR_ALERTA if n.get("alerta") else COLORES_TIPO.get(tipo, "#8B85B8")
         nodos.append(Node(
             id=n["id"],
             label=n["id"],
             title=titulo,
-            color=COLOR_ALERTA if n.get("alerta") else COLORES_TIPO.get(tipo, "#999999"),
-            shape=FORMAS_TIPO.get(tipo, "dot"),
-            size=16 if tipo == "regla" else 22,
-            font={"size": 12},
+            shape="box",
+            margin=9,
+            borderWidth=1.6,
+            borderWidthSelected=2.6,
+            shapeProperties={"borderRadius": 7},
+            color={
+                "background": COLOR_NODO_FONDO,
+                "border": borde,
+                "highlight": {"background": COLOR_NODO_FONDO_HOVER, "border": borde},
+                "hover": {"background": COLOR_NODO_FONDO_HOVER, "border": borde},
+            },
+            font={"color": COLOR_TEXTO_NODO, "size": 12, "face": "sans-serif"},
+            shadow={"enabled": True, "color": "rgba(0,0,0,0.45)", "size": 8, "x": 0, "y": 2},
         ))
     aristas = []
     for a in grafo["aristas"]:
-        kwargs = {"color": "#666666" if a["tipo"] == "conclusion" else "#AAAAAA"}
+        kwargs = {
+            "color": {
+                "color": COLOR_ARISTA,
+                "highlight": COLOR_ARISTA_HOVER,
+                "hover": COLOR_ARISTA_HOVER,
+                "inherit": False,
+                "opacity": 0.9,
+            },
+            "width": 2.4 if a["tipo"] == "conclusion" else 1.8,
+            "smooth": {"enabled": True, "type": "dynamic", "roundness": 0.5},
+        }
         if a["tipo"] == "or":
-            kwargs["dashes"] = True
+            kwargs["dashes"] = [6, 5]
         if a["tipo"] == "conclusion":
             kwargs["label"] = str(a["ciclo"])
-            kwargs["font"] = {"size": 9, "align": "top"}
+            kwargs["font"] = {
+                "size": 10, "align": "top", "color": "#9B93C9",
+                "background": "rgba(14, 10, 31, 0.85)",
+            }
         aristas.append(Edge(source=a["origen"], target=a["destino"], **kwargs))
 
     config = Config(width=1000, height=480, directed=True, physics=True,
@@ -361,7 +561,7 @@ def mostrar_resultado(resultado, fuente, run_id):
     grafos = resultado.get("grafos")
     if grafos:
         st.markdown("### Grafos de la consulta")
-        st.caption("Verde: hecho inicial · Azul: deducida · Dorado: acción · Naranja: regla · Rojo: alerta")
+        st.caption("Borde teal: hecho inicial · Azul: deducida · Dorado: acción · Violeta: regla · Rosa: alerta — tarjetas oscuras, aristas azul brillante")
         tab_inf, tab_dec = st.tabs(["Grafo de inferencia", "Grafo de decisiones"])
         with tab_inf:
             mostrar_grafo(grafos["inferencia"], traza, "inferencia", run_id)
@@ -455,6 +655,7 @@ def formulario_personalizado():
 
 def main():
     st.set_page_config(page_title="SBC Inventarios Gastronómicos", page_icon="🍽️", layout="wide")
+    inyectar_estilos()
     st.title("🍽️ SBC para Optimización de Inventarios Gastronómicos")
     st.caption("Paquete `motor_sbc` (AgenteSBC) · motor Experta · 66 proposiciones · 30 reglas · encadenamiento hacia adelante")
 

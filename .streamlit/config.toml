@@ -1,0 +1,10 @@
+# Tema oscuro violeta del SBC (referencia: UI tipo chat de IA).
+# El resto del look (cards, glow, scrollbars, grafos) se aplica con CSS
+# inyectado desde frontend/app.py y con la paleta de los grafos.
+[theme]
+base = "dark"
+primaryColor = "#8B5CF6"
+backgroundColor = "#0E0A1F"
+secondaryBackgroundColor = "#1A1430"
+textColor = "#F3F0FF"
+font = "sans serif"
