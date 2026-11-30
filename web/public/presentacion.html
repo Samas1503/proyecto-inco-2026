@@ -67,35 +67,35 @@ body{font-family:var(--fd);color:var(--txt);-webkit-font-smoothing:antialiased}
 #progress{position:absolute;left:0;bottom:0;width:1920px;height:5px;background:rgba(148,163,204,.1);z-index:60}
 #progress i{display:block;height:100%;width:100%;transform-origin:left center;transform:scaleX(0);
   background:var(--gradVM);transition:transform .55s var(--eOut)}
-#counter{position:absolute;right:118px;bottom:34px;z-index:60;font-family:var(--fm);font-size:22px;
+#counter{position:absolute;right:118px;bottom:34px;z-index:60;font-family:var(--fm);font-size:24px;
   color:var(--dim);letter-spacing:.14em;font-variant-numeric:tabular-nums}
 #counter b{color:var(--mut);font-weight:700}
 #hint{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);z-index:60;font-family:var(--fm);
-  font-size:20px;color:var(--dim);letter-spacing:.12em;display:flex;gap:14px;align-items:center;
+  font-size:22px;color:var(--dim);letter-spacing:.12em;display:flex;gap:14px;align-items:center;
   transition:opacity .6s ease}
 #hint .k{border:1px solid var(--line);border-radius:7px;padding:3px 10px;color:var(--mut)}
 #hint.off{opacity:0}
 .pbadge{position:absolute;top:52px;left:118px;z-index:40;display:flex;align-items:center;gap:12px;
   font-family:var(--fm)}
-.pbadge i{display:grid;place-items:center;min-width:46px;height:34px;padding:0 8px;border-radius:9px;
-  background:var(--pc,var(--vio));color:#0B0E14;font-style:normal;font-weight:700;font-size:19px;letter-spacing:.04em}
-.pbadge span{font-size:20px;color:var(--dim);letter-spacing:.24em;text-transform:uppercase}
-.pnum{position:absolute;top:52px;right:118px;z-index:40;font-family:var(--fm);font-size:19px;
+.pbadge i{display:grid;place-items:center;min-width:50px;height:38px;padding:0 10px;border-radius:9px;
+  background:var(--pc,var(--vio));color:#0B0E14;font-style:normal;font-weight:700;font-size:21px;letter-spacing:.04em}
+.pbadge span{font-size:22px;color:var(--dim);letter-spacing:.24em;text-transform:uppercase}
+.pnum{position:absolute;top:52px;right:118px;z-index:40;font-family:var(--fm);font-size:21px;
   color:var(--dim);letter-spacing:.18em}
 
 /* ================= TYPE & ATOMS ================= */
-.kick{font-family:var(--fm);font-size:22px;font-weight:500;letter-spacing:.34em;text-transform:uppercase;
+.kick{font-family:var(--fm);font-size:25px;font-weight:500;letter-spacing:.32em;text-transform:uppercase;
   color:var(--teal);display:flex;align-items:center;gap:16px}
 .kick::before{content:"";width:44px;height:2px;background:currentColor;opacity:.8}
 .kick.v{color:var(--vio2)}.kick.m{color:var(--mag)}.kick.a{color:var(--amber)}
 h1.title{font-family:var(--fd);font-weight:700;text-transform:uppercase;line-height:.98;
-  letter-spacing:.005em;font-size:96px}
+  letter-spacing:.005em;font-size:102px}
 h1.title .thin{font-weight:400;color:var(--mut)}
 h1.title .acc{background:var(--gradVM);-webkit-background-clip:text;background-clip:text;color:transparent}
 h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub{font-family:var(--fd);font-weight:400;font-size:34px;color:var(--mut);line-height:1.3}
-.qserif{font-family:var(--fs);font-style:italic;font-size:31px;color:var(--vio2);line-height:1.35}
-.chip{display:inline-flex;align-items:center;gap:10px;font-family:var(--fm);font-size:23px;
+.sub{font-family:var(--fd);font-weight:400;font-size:39px;color:var(--mut);line-height:1.3}
+.qserif{font-family:var(--fs);font-style:italic;font-size:36px;color:var(--vio2);line-height:1.35}
+.chip{display:inline-flex;align-items:center;gap:10px;font-family:var(--fm);font-size:26px;
   color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:9px 20px;background:rgba(20,27,46,.55)}
 .chip b{color:var(--txt);font-weight:700}
 .chip.t{border-color:rgba(45,212,191,.4);color:var(--teal2)}
@@ -105,16 +105,16 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
 .panel{background:linear-gradient(160deg,var(--surface),var(--surface2));border:1px solid var(--line);
   border-radius:26px;box-shadow:0 30px 70px rgba(0,0,0,.4)}
 .fact{display:inline-flex;align-items:center;gap:10px;border-radius:14px;padding:10px 16px;
-  font-family:var(--fm);font-size:24px;font-weight:700;border:1px solid var(--lineV);
+  font-family:var(--fm);font-size:27px;font-weight:700;border:1px solid var(--lineV);
   background:linear-gradient(160deg,rgba(139,92,246,.16),rgba(139,92,246,.05));color:var(--vio2)}
-.fact small{font-weight:400;font-size:19px;color:var(--mut)}
+.fact small{font-weight:400;font-size:21px;color:var(--mut)}
 .fact.t{border-color:rgba(45,212,191,.4);background:linear-gradient(160deg,rgba(45,212,191,.15),rgba(45,212,191,.04));color:var(--teal2)}
 .fact.m{border-color:rgba(232,79,198,.45);background:linear-gradient(160deg,rgba(232,79,198,.15),rgba(232,79,198,.04));color:var(--mag)}
 .fact.n{border-color:rgba(148,163,204,.25);background:linear-gradient(160deg,rgba(148,163,204,.1),rgba(148,163,204,.03));color:var(--txt)}
-.rule{font-family:var(--fm);font-size:22px;border-radius:14px;padding:12px 18px;border:1px solid var(--line);
+.rule{font-family:var(--fm);font-size:25px;border-radius:14px;padding:12px 18px;border:1px solid var(--line);
   color:var(--mut);background:rgba(20,27,46,.6)}
 .rule b{color:var(--txt)}
-.arr{font-family:var(--fm);color:var(--teal);font-size:26px}
+.arr{font-family:var(--fm);color:var(--teal);font-size:28px}
 .check{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;
   background:rgba(52,211,153,.14);border:1.5px solid rgba(52,211,153,.55)}
 .check svg{width:18px;height:18px}
@@ -156,8 +156,8 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
 /* ================= SLIDE-SPECIFIC ================= */
 /* S1 portada */
 #s1 .lft{display:flex;flex-direction:column;gap:34px;justify-content:center;height:100%}
-#s1 .kick{white-space:nowrap;font-size:19px;letter-spacing:.2em}
-#s1 h1{font-size:118px}
+#s1 .kick{white-space:nowrap;font-size:20px;letter-spacing:.16em}
+#s1 h1{font-size:126px}
 #s1 .orbit-zone{position:relative;height:100%;display:grid;place-items:center}
 #s1 .glow{position:absolute;width:760px;height:760px;border-radius:50%;
   background:radial-gradient(circle,rgba(139,92,246,.34) 0%,rgba(232,79,198,.12) 45%,rgba(139,92,246,0) 70%);
@@ -167,34 +167,34 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
 /* S3 balanza */
 #s3 .cen{justify-content:flex-start;padding-top:26px;gap:14px}
 #s3 .bal-wrap{position:relative;margin-top:6px}
-#s3 .lab{position:absolute;top:356px;width:400px;text-align:center}
-#s3 .lab h3{font-family:var(--fm);font-size:27px;letter-spacing:.22em;margin-bottom:10px}
-#s3 .lab p{font-family:var(--fd);font-size:26px;color:var(--mut);line-height:1.32;font-weight:400}
+#s3 .lab{position:absolute;top:350px;width:440px;text-align:center}
+#s3 .lab h3{font-family:var(--fm);font-size:31px;letter-spacing:.2em;margin-bottom:10px}
+#s3 .lab p{font-family:var(--fd);font-size:30px;color:var(--mut);line-height:1.32;font-weight:400}
 #s3 .lab.l{left:6px}#s3 .lab.r{right:6px}
 #s3 .lab.l h3{color:var(--teal2)}#s3 .lab.r h3{color:var(--mag)}
 /* S4 pipeline */
 #s4 .flow-wrap{position:relative;margin-top:26px}
 #s4 .steps{position:absolute;inset:0}
 #s4 .stp{position:absolute;width:330px;text-align:center}
-#s4 .stp h3{font-size:31px;font-weight:600;text-transform:uppercase;margin:14px 0 6px;letter-spacing:.02em}
-#s4 .stp p{font-family:var(--fm);font-size:21px;color:var(--mut);line-height:1.45}
+#s4 .stp h3{font-size:34px;font-weight:600;text-transform:uppercase;margin:14px 0 8px;letter-spacing:.02em}
+#s4 .stp p{font-family:var(--fm);font-size:24px;color:var(--mut);line-height:1.45}
 #s4 .stp .tag{position:absolute;top:-58px;left:50%;transform:translateX(-50%);font-family:var(--fm);
-  font-size:19px;color:var(--dim);letter-spacing:.2em}
+  font-size:21px;color:var(--dim);letter-spacing:.2em}
 /* S5 areas */
 #s5 .cards{display:grid;grid-template-columns:1.18fr 1fr 1fr;gap:34px;margin-top:44px;align-items:stretch}
 #s5 .acard{border-radius:26px;padding:40px 36px;border:1px solid var(--line);
   background:linear-gradient(165deg,var(--surface),var(--surface2));position:relative}
 #s5 .acard.win{border-color:rgba(45,212,191,.55);background:linear-gradient(165deg,rgba(45,212,191,.13),rgba(45,212,191,.03) 60%,var(--surface));box-shadow:0 26px 70px rgba(45,212,191,.12)}
 #s5 .acard.lose{opacity:.72}
-#s5 .acard h3{font-size:42px;font-weight:700;text-transform:uppercase;margin:20px 0 12px}
-#s5 .acard p{font-family:var(--fm);font-size:22px;color:var(--mut);line-height:1.5}
-#s5 .acard .flag{position:absolute;top:26px;right:26px;font-family:var(--fm);font-size:19px;
+#s5 .acard h3{font-size:46px;font-weight:700;text-transform:uppercase;margin:20px 0 14px}
+#s5 .acard p{font-family:var(--fm);font-size:26px;color:var(--mut);line-height:1.5}
+#s5 .acard .flag{position:absolute;top:26px;right:26px;font-family:var(--fm);font-size:21px;
   letter-spacing:.2em;color:var(--teal2)}
 #s5 .acard.lose .flag{color:var(--dim)}
 /* S6 proposiciones */
 #s6 .grid-codes{display:grid;grid-template-columns:repeat(11,1fr);gap:9px;width:100%;margin-top:22px}
-#s6 .pc{height:44px;display:grid;place-items:center;border-radius:10px;font-family:var(--fm);
-  font-size:21px;font-weight:500;border:1px solid var(--line);color:var(--mut);
+#s6 .pc{height:48px;display:grid;place-items:center;border-radius:10px;font-family:var(--fm);
+  font-size:24px;font-weight:500;border:1px solid var(--line);color:var(--mut);
   background:rgba(20,27,46,.55)}
 #s6 .pc.hl{color:var(--teal2);border-color:rgba(45,212,191,.5);background:rgba(45,212,191,.1)}
 #s6 .marcos{display:flex;gap:14px;margin-top:26px;flex-wrap:wrap;align-items:center;justify-content:center}
@@ -205,43 +205,43 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
   background:radial-gradient(circle at 34% 30%,rgba(139,92,246,.34),rgba(139,92,246,.1) 62%,rgba(139,92,246,.02));
   border:1.5px solid var(--lineV)}
 #s7 .hub b{font-size:96px;line-height:.9;display:block}
-#s7 .hub span{font-family:var(--fm);font-size:20px;color:var(--mut);letter-spacing:.2em}
-#s7 .mod{position:absolute;width:318px;border-radius:20px;padding:20px 24px;
+#s7 .hub span{font-family:var(--fm);font-size:22px;color:var(--mut);letter-spacing:.2em}
+#s7 .mod{position:absolute;width:340px;border-radius:20px;padding:20px 26px;
   background:linear-gradient(160deg,var(--surface),var(--surface2));border:1px solid var(--line)}
-#s7 .mod h4{font-family:var(--fm);font-size:19px;letter-spacing:.14em;margin-bottom:6px}
-#s7 .mod p{font-size:25px;font-weight:500;line-height:1.15;text-transform:uppercase}
-#s7 .mod .rng{float:right;font-family:var(--fm);font-size:18px;color:var(--teal2)}
+#s7 .mod h4{font-family:var(--fm);font-size:21px;letter-spacing:.14em;margin-bottom:6px}
+#s7 .mod p{font-size:28px;font-weight:500;line-height:1.15;text-transform:uppercase}
+#s7 .mod .rng{float:right;font-family:var(--fm);font-size:20px;color:var(--teal2)}
 /* S8 ciclo */
 #s8 .cyc-zone{position:relative;height:600px;margin-top:8px}
 #s8 .node{position:absolute;width:280px;text-align:center}
 #s8 .node .dot{width:92px;height:92px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;
   background:linear-gradient(160deg,var(--surface),var(--surface2));border:1.5px solid var(--lineV)}
-#s8 .node h4{font-size:27px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
-#s8 .node p{font-family:var(--fm);font-size:20px;color:var(--mut);margin-top:6px}
+#s8 .node h4{font-size:30px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+#s8 .node p{font-family:var(--fm);font-size:23px;color:var(--mut);margin-top:6px}
 /* S9 python */
 #s9 .code{border-radius:22px;background:#0A0D16;border:1px solid var(--line);overflow:hidden;
   box-shadow:0 30px 80px rgba(0,0,0,.5)}
 #s9 .code .bar{display:flex;gap:9px;padding:16px 20px;border-bottom:1px solid var(--line);align-items:center}
 #s9 .code .bar i{width:14px;height:14px;border-radius:50%}
-#s9 .code .bar span{font-family:var(--fm);font-size:18px;color:var(--dim);margin-left:10px}
-#s9 .code pre{padding:30px 34px;font-family:var(--fm);font-size:26px;line-height:1.65;color:var(--mut)}
+#s9 .code .bar span{font-family:var(--fm);font-size:20px;color:var(--dim);margin-left:10px}
+#s9 .code pre{padding:30px 34px;font-family:var(--fm);font-size:28px;line-height:1.62;color:var(--mut)}
 #s9 .tk{color:var(--mag)}#s9 .tf{color:var(--teal2)}#s9 .ts{color:var(--amber)}#s9 .tc{color:var(--dim);font-style:italic}
 #s9 .reasons{display:flex;flex-direction:column;gap:18px;margin-top:36px}
-#s9 .reason{display:flex;gap:18px;align-items:flex-start;font-size:29px;font-weight:400;color:var(--mut);line-height:1.3}
+#s9 .reason{display:flex;gap:18px;align-items:flex-start;font-size:33px;font-weight:400;color:var(--mut);line-height:1.3}
 #s9 .reason b{color:var(--txt);font-weight:600}
-#s9 .reason .n{font-family:var(--fm);color:var(--teal);font-size:24px;padding-top:4px;flex:none}
+#s9 .reason .n{font-family:var(--fm);color:var(--teal);font-size:26px;padding-top:5px;flex:none}
 /* S10 star */
 #s10 .mem{position:absolute;left:118px;top:196px;width:660px;border-radius:24px;
   background:linear-gradient(170deg,rgba(20,27,46,.85),rgba(24,32,53,.7));border:1px solid var(--line);padding:26px;
   transition:border-color .5s,box-shadow .5s}
-#s10 .mem h4{font-family:var(--fm);font-size:20px;letter-spacing:.26em;color:var(--dim);margin-bottom:20px}
+#s10 .mem h4{font-family:var(--fm);font-size:22px;letter-spacing:.24em;color:var(--dim);margin-bottom:20px}
 #s10 .mem .bh{position:relative;height:300px}
 #s10 .fchip{position:absolute;width:132px;height:96px;border-radius:18px;display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:5px;font-family:var(--fm);
   border:1.5px solid var(--lineV);background:linear-gradient(165deg,rgba(139,92,246,.2),rgba(139,92,246,.06));
   box-shadow:0 14px 34px rgba(0,0,0,.35)}
-#s10 .fchip b{font-size:34px;font-weight:700}
-#s10 .fchip span{font-size:16px;color:var(--mut);text-align:center;line-height:1.15;padding:0 6px}
+#s10 .fchip b{font-size:37px;font-weight:700}
+#s10 .fchip span{font-size:18px;color:var(--mut);text-align:center;line-height:1.12;padding:0 6px}
 #s10 .fchip.gold{border-color:rgba(45,212,191,.55);background:linear-gradient(165deg,rgba(45,212,191,.18),rgba(45,212,191,.05))}
 #s10 .fchip.gold b{color:var(--teal2)}
 #s10 .rules{position:absolute;right:118px;top:196px;width:660px;display:flex;flex-direction:column;gap:20px}
@@ -249,63 +249,63 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
   background:linear-gradient(160deg,var(--surface),var(--surface2));border:1.5px solid var(--line);
   transition:border-color .3s,box-shadow .3s}
 #s10 .rcard .rn{position:absolute;left:22px;top:50%;transform:translateY(-50%);width:56px;height:56px;
-  border-radius:14px;display:grid;place-items:center;font-family:var(--fm);font-size:23px;font-weight:700;
+  border-radius:14px;display:grid;place-items:center;font-family:var(--fm);font-size:25px;font-weight:700;
   background:rgba(139,92,246,.14);border:1px solid var(--lineV);color:var(--vio2)}
-#s10 .rcard h5{font-family:var(--fm);font-size:23px;font-weight:700;margin-bottom:4px}
-#s10 .rcard p{font-size:23px;color:var(--mut);font-weight:400}
+#s10 .rcard h5{font-family:var(--fm);font-size:26px;font-weight:700;margin-bottom:5px}
+#s10 .rcard p{font-size:26px;color:var(--mut);font-weight:400}
 #s10 .rcard.conf{border-color:rgba(251,191,36,.65)}
 #s10 .rcard.fire{border-color:var(--teal);box-shadow:0 0 0 4px rgba(45,212,191,.16),0 18px 50px rgba(45,212,191,.14)}
 #s10 .rcard.fire .rn{background:var(--teal);color:#06231f;border-color:var(--teal)}
 #s10 .rcard.done{opacity:.55}
 #s10 .cyc{position:absolute;left:0;right:0;bottom:118px;text-align:center;font-family:var(--fm);
-  font-size:25px;color:var(--mut);letter-spacing:.05em}
+  font-size:28px;color:var(--mut);letter-spacing:.05em}
 #s10 .cyc b{color:var(--amber);font-weight:700}
 #s10 .cyc .fix{color:var(--teal2);font-weight:700}
 #s10 .verdict{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);font-family:var(--fm);
-  font-size:21px;color:var(--teal2);letter-spacing:.08em;opacity:0}
+  font-size:23px;color:var(--teal2);letter-spacing:.08em;opacity:0}
 /* S11 explicación */
 #s11 .term{border-radius:22px;background:#0A0D16;border:1px solid var(--line);overflow:hidden;
   box-shadow:0 30px 80px rgba(0,0,0,.5)}
 #s11 .term .bar{display:flex;gap:9px;padding:16px 20px;border-bottom:1px solid var(--line);align-items:center}
 #s11 .term .bar i{width:14px;height:14px;border-radius:50%}
-#s11 .term .bar span{font-family:var(--fm);font-size:18px;color:var(--dim);margin-left:10px}
-#s11 .term pre{padding:30px 34px;font-family:var(--fm);font-size:24px;line-height:1.75;color:var(--mut);white-space:pre-wrap}
+#s11 .term .bar span{font-family:var(--fm);font-size:20px;color:var(--dim);margin-left:10px}
+#s11 .term pre{padding:30px 34px;font-family:var(--fm);font-size:27px;line-height:1.7;color:var(--mut);white-space:pre-wrap}
 #s11 .ln-sug{color:var(--teal2)}#s11 .ln-alert{color:var(--amber)}
 #s11 .ln-dim{color:var(--dim)}
 /* S12 validación */
 #s12 .cases{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:40px}
 #s12 .case{border-radius:24px;padding:30px 30px 26px;background:linear-gradient(165deg,var(--surface),var(--surface2));
   border:1px solid var(--line);position:relative}
-#s12 .case h4{font-family:var(--fm);font-size:20px;letter-spacing:.18em;color:var(--dim);margin-bottom:16px}
+#s12 .case h4{font-family:var(--fm);font-size:22px;letter-spacing:.16em;color:var(--dim);margin-bottom:16px}
 #s12 .case .io{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
 #s12 .case .rs{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
 #s12 .case .ok{position:absolute;top:-20px;right:-14px;width:64px;height:64px}
-#s12 .mini{border-radius:9px;padding:5px 11px;font-family:var(--fm);font-size:19px;font-weight:700;
+#s12 .mini{border-radius:10px;padding:6px 13px;font-family:var(--fm);font-size:22px;font-weight:700;
   border:1px solid var(--lineV);background:rgba(139,92,246,.12);color:var(--vio2)}
 #s12 .mini.t{border-color:rgba(45,212,191,.45);background:rgba(45,212,191,.1);color:var(--teal2)}
 #s12 .mini.n{border-color:rgba(148,163,204,.3);background:rgba(148,163,204,.08);color:var(--txt)}
-#s12 .case .lbl{font-family:var(--fm);font-size:18px;color:var(--dim);letter-spacing:.16em;margin-top:18px}
+#s12 .case .lbl{font-family:var(--fm);font-size:20px;color:var(--dim);letter-spacing:.14em;margin-top:18px}
 /* S13 creció */
 #s13 .lim{display:flex;flex-direction:column;gap:16px;margin-top:30px}
-#s13 .lim .li{display:flex;gap:14px;align-items:flex-start;font-size:26px;color:var(--mut);font-weight:400;line-height:1.3}
-#s13 .lim .li .w{font-family:var(--fm);color:var(--amber);font-size:22px;padding-top:4px}
+#s13 .lim .li{display:flex;gap:14px;align-items:flex-start;font-size:30px;color:var(--mut);font-weight:400;line-height:1.3}
+#s13 .lim .li .w{font-family:var(--fm);color:var(--amber);font-size:24px;padding-top:6px}
 #s13 .browser{border-radius:22px;background:#0D1120;border:1px solid rgba(45,212,191,.35);overflow:hidden;
   box-shadow:0 30px 90px rgba(45,212,191,.1),0 30px 80px rgba(0,0,0,.5)}
 #s13 .browser .bar{display:flex;gap:9px;padding:15px 20px;border-bottom:1px solid var(--line);align-items:center}
 #s13 .browser .bar i{width:13px;height:13px;border-radius:50%}
 #s13 .browser .url{margin:0 8px;flex:1;border-radius:9px;background:rgba(45,212,191,.08);
-  border:1px solid rgba(45,212,191,.3);padding:7px 16px;font-family:var(--fm);font-size:21px;color:var(--teal2)}
+  border:1px solid rgba(45,212,191,.3);padding:8px 18px;font-family:var(--fm);font-size:23px;color:var(--teal2)}
 #s13 .browser .vp{padding:34px 36px;text-align:center}
-#s13 .browser .big{font-family:var(--fm);font-size:44px;font-weight:700;letter-spacing:-.01em;
+#s13 .browser .big{font-family:var(--fm);font-size:50px;font-weight:700;letter-spacing:-.01em;
   background:var(--gradVT);-webkit-background-clip:text;background-clip:text;color:transparent}
 #s13 .feats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:24px}
 #s13 .feat{border:1px solid var(--line);border-radius:14px;padding:13px 16px;font-family:var(--fm);
-  font-size:20px;color:var(--mut);display:flex;gap:10px;align-items:center}
-#s13 .feat i{width:9px;height:9px;border-radius:50%;background:var(--teal);flex:none}
+  font-size:23px;color:var(--mut);display:flex;gap:10px;align-items:center}
+#s13 .feat i{width:10px;height:10px;border-radius:50%;background:var(--teal);flex:none}
 /* S14 cierre */
-#s14 .names{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;max-width:1300px;margin-top:44px}
-#s14 .name{font-family:var(--fm);font-size:24px;border:1px solid var(--line);border-radius:999px;
-  padding:12px 26px;color:var(--mut);background:rgba(20,27,46,.5)}
+#s14 .names{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;max-width:1400px;margin-top:44px}
+#s14 .name{font-family:var(--fm);font-size:27px;border:1px solid var(--line);border-radius:999px;
+  padding:14px 30px;color:var(--mut);background:rgba(20,27,46,.5)}
 #s14 .name b{color:var(--txt);font-weight:700}
 
 /* ================= REDUCED MOTION ================= */
@@ -350,10 +350,10 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
         <!-- outer orbit ring -->
         <g class="spin" style="--per:52s">
           <circle cx="400" cy="400" r="296" stroke="rgba(139,92,246,.55)" stroke-width="1.6" stroke-dasharray="3 15"/>
-          <g transform="translate(400,104)"><g class="spinr" style="--per:52s"><rect x="-42" y="-30" width="84" height="60" rx="16" fill="#141B2E" stroke="rgba(139,92,246,.7)" stroke-width="1.5"/><text x="0" y="9" text-anchor="middle" font-family="JetBrains Mono" font-size="26" font-weight="700" fill="#A78BFA">M</text></g></g>
-          <g transform="translate(696,400)"><g class="spinr" style="--per:52s"><rect x="-42" y="-30" width="84" height="60" rx="16" fill="#141B2E" stroke="rgba(232,79,198,.6)" stroke-width="1.5"/><text x="0" y="9" text-anchor="middle" font-family="JetBrains Mono" font-size="26" font-weight="700" fill="#E84FC6">W</text></g></g>
-          <g transform="translate(400,696)"><g class="spinr" style="--per:52s"><rect x="-42" y="-30" width="84" height="60" rx="16" fill="#141B2E" stroke="rgba(45,212,191,.55)" stroke-width="1.5"/><text x="0" y="9" text-anchor="middle" font-family="JetBrains Mono" font-size="25" font-weight="700" fill="#2DD4BF">BC</text></g></g>
-          <g transform="translate(104,400)"><g class="spinr" style="--per:52s"><rect x="-42" y="-30" width="84" height="60" rx="16" fill="#141B2E" stroke="rgba(251,191,36,.5)" stroke-width="1.5"/><text x="0" y="9" text-anchor="middle" font-family="JetBrains Mono" font-size="25" font-weight="700" fill="#FBBF24">R5</text></g></g>
+          <g transform="translate(400,104)"><g class="spinr" style="--per:52s"><rect x="-42" y="-30" width="84" height="60" rx="16" fill="#141B2E" stroke="rgba(139,92,246,.7)" stroke-width="1.5"/><text x="0" y="9" text-anchor="middle" font-family="JetBrains Mono" font-size="28" font-weight="700" fill="#A78BFA">M</text></g></g>
+          <g transform="translate(696,400)"><g class="spinr" style="--per:52s"><rect x="-42" y="-30" width="84" height="60" rx="16" fill="#141B2E" stroke="rgba(232,79,198,.6)" stroke-width="1.5"/><text x="0" y="9" text-anchor="middle" font-family="JetBrains Mono" font-size="28" font-weight="700" fill="#E84FC6">W</text></g></g>
+          <g transform="translate(400,696)"><g class="spinr" style="--per:52s"><rect x="-42" y="-30" width="84" height="60" rx="16" fill="#141B2E" stroke="rgba(45,212,191,.55)" stroke-width="1.5"/><text x="0" y="9" text-anchor="middle" font-family="JetBrains Mono" font-size="28" font-weight="700" fill="#2DD4BF">BC</text></g></g>
+          <g transform="translate(104,400)"><g class="spinr" style="--per:52s"><rect x="-42" y="-30" width="84" height="60" rx="16" fill="#141B2E" stroke="rgba(251,191,36,.5)" stroke-width="1.5"/><text x="0" y="9" text-anchor="middle" font-family="JetBrains Mono" font-size="28" font-weight="700" fill="#FBBF24">R5</text></g></g>
         </g>
         <!-- inner ring counter-rotating -->
         <g class="spinr" style="--per:38s">
@@ -377,7 +377,7 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
         <circle cx="400" cy="428" r="10" fill="#0B0E14" stroke="#A78BFA" stroke-width="2.5"/>
         <circle cx="400" cy="322" r="5" fill="#EDF1F9" opacity=".7"/>
         <circle cx="400" cy="452" r="5" fill="#EDF1F9" opacity=".7"/>
-        <text x="400" y="474" text-anchor="middle" font-family="JetBrains Mono" font-size="20" fill="#BAC6E3" letter-spacing="3">SI → ENTONCES</text>
+        <text x="400" y="474" text-anchor="middle" font-family="JetBrains Mono" font-size="22" fill="#BAC6E3" letter-spacing="3">SI → ENTONCES</text>
         <!-- particles -->
         <g fill="#A78BFA">
           <circle class="opul" style="--o1:.15;--o2:.85;--per:3.2s" cx="160" cy="180" r="4"/>
@@ -399,14 +399,14 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
   <div class="split">
     <div class="col" style="gap:34px;justify-content:center">
       <div class="kick" data-a="left" data-d=".15">El dominio</div>
-      <h1 class="title title-stack" data-a="wf" data-d=".3" style="font-size:104px">
+      <h1 class="title title-stack" data-a="wf" data-d=".3" style="font-size:110px">
         <span class="w">Todo</span> <span class="w">vive</span> <span class="w">en</span><br>
         <span class="w">una</span> <span class="w acct">cabeza</span>
       </h1>
       <div class="col" style="gap:16px" data-a="up" data-d=".8">
-        <div class="row" style="gap:16px"><span class="check"><svg viewBox="0 0 20 20" fill="none"><path d="M3 10.5 L8 15 L17 5" stroke="#34D399" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="sub" style="font-size:31px">Restaurante familiar · Jujuy</span></div>
-        <div class="row" style="gap:16px"><span class="check"><svg viewBox="0 0 20 20" fill="none"><path d="M3 10.5 L8 15 L17 5" stroke="#34D399" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="sub" style="font-size:31px">Sin planillas: memoria + mensajes de texto</span></div>
-        <div class="row" style="gap:16px"><span class="check"><svg viewBox="0 0 20 20" fill="none"><path d="M3 10.5 L8 15 L17 5" stroke="#34D399" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="sub" style="font-size:31px">Ella decide qué, cuándo y dónde comprar</span></div>
+        <div class="row" style="gap:16px"><span class="check"><svg viewBox="0 0 20 20" fill="none"><path d="M3 10.5 L8 15 L17 5" stroke="#34D399" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="sub" style="font-size:36px">Restaurante familiar · Jujuy</span></div>
+        <div class="row" style="gap:16px"><span class="check"><svg viewBox="0 0 20 20" fill="none"><path d="M3 10.5 L8 15 L17 5" stroke="#34D399" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="sub" style="font-size:36px">Sin planillas: memoria + mensajes de texto</span></div>
+        <div class="row" style="gap:16px"><span class="check"><svg viewBox="0 0 20 20" fill="none"><path d="M3 10.5 L8 15 L17 5" stroke="#34D399" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="sub" style="font-size:36px">Ella decide qué, cuándo y dónde comprar</span></div>
       </div>
     </div>
     <div class="ill-wrap" data-a="right" data-d=".5" data-dur=".9">
@@ -427,7 +427,7 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
           <path d="M230 496 h114 M287 446 v100" stroke="rgba(45,212,191,.28)" stroke-width="2"/>
           <!-- sign -->
           <rect x="120" y="292" width="230" height="44" rx="10" fill="#0D1120" stroke="rgba(232,79,198,.5)" stroke-width="1.6"/>
-          <text x="235" y="321" text-anchor="middle" font-family="Oswald" font-weight="600" font-size="20" fill="#EDF1F9" letter-spacing="2">EL RESTAURANTE</text>
+          <text x="235" y="322" text-anchor="middle" font-family="Oswald" font-weight="600" font-size="28" fill="#EDF1F9" letter-spacing="6">LA FONDA</text>
           <!-- warm interior glow -->
           <rect class="breathe" style="--o1:.1;--o2:.24;--per:5s" x="212" y="446" width="150" height="100" rx="8" fill="#FBBF24"/>
         </g>
@@ -466,7 +466,7 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
         </g>
         <g class="fl" style="--per:4.9s;--del:1.3s;--amp:-10px">
           <rect x="540" y="272" width="52" height="52" rx="14" fill="#141B2E" stroke="rgba(251,191,36,.55)" stroke-width="2"/>
-          <text x="566" y="307" text-anchor="middle" font-family="JetBrains Mono" font-size="28" font-weight="700" fill="#FBBF24">$</text>
+          <text x="566" y="307" text-anchor="middle" font-family="JetBrains Mono" font-size="30" font-weight="700" fill="#FBBF24">$</text>
         </g>
         <g class="fl" style="--per:5.8s;--del:.4s;--amp:-8px">
           <rect x="452" y="180" width="64" height="46" rx="13" fill="#141B2E" stroke="rgba(139,92,246,.65)" stroke-width="2"/>
@@ -483,7 +483,7 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
   <div class="pbadge"><i>P1</i><span>El problema</span></div>
   <div class="cen">
     <div class="kick m" data-a="up" data-d=".15">El problema</div>
-    <h1 class="title title-stack" data-a="wf" data-d=".3" style="font-size:88px;text-align:center">
+    <h1 class="title title-stack" data-a="wf" data-d=".3" style="font-size:94px;text-align:center">
       <span class="w">Dos</span> <span class="w">riesgos</span> <span class="w">opuestos,</span><br>
       <span class="w">todos</span> <span class="w">los</span> <span class="w acc">días</span>
     </h1>
@@ -540,7 +540,7 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
         <p>la carne cambia de color y se descarta<br>→ <b style="color:var(--mag)">pérdida directa</b></p>
       </div>
     </div>
-    <div class="qserif" style="margin-top:14px;font-size:30px" data-a="fade" data-d="1.25">Sin fórmulas: decide por contexto — día, clima, eventos, reservas, stock</div>
+    <div class="qserif" style="margin-top:14px;font-size:34px" data-a="fade" data-d="1.25">Sin fórmulas: decide por contexto — día, clima, eventos, reservas, stock</div>
   </div>
 </section>
 
@@ -549,7 +549,7 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
   <div class="pbadge"><i>P2</i><span>La educción</span></div>
   <div class="cen" style="justify-content:flex-start;padding-top:8px">
     <div class="kick v" data-a="up" data-d=".15">Adquisición de conocimiento</div>
-    <h1 class="title title-stack" data-a="wf" data-d=".3" style="font-size:92px;text-align:center">
+    <h1 class="title title-stack" data-a="wf" data-d=".3" style="font-size:98px;text-align:center">
       <span class="w">Una</span> <span class="w">experta.</span><br>
       <span class="w acct">Tres</span> <span class="w acct">técnicas.</span>
     </h1>
@@ -559,7 +559,7 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
         <g>
           <circle cx="92" cy="180" r="34" fill="#182035" stroke="rgba(232,79,198,.7)" stroke-width="2.5"/>
           <path d="M40 288 q52 -66 104 0 Z" fill="#182035" stroke="rgba(232,79,198,.7)" stroke-width="2.5"/>
-          <text x="92" y="336" text-anchor="middle" font-family="JetBrains Mono" font-size="20" fill="#E84FC6" letter-spacing="2">EXPERTA</text>
+          <text x="92" y="336" text-anchor="middle" font-family="JetBrains Mono" font-size="22" fill="#E84FC6" letter-spacing="2">EXPERTA</text>
         </g>
         <!-- connector expert -> station 1 -->
         <path class="dpath" d="M150 208 C 200 208 210 208 260 208" stroke="rgba(139,92,246,.6)" stroke-width="2.5" stroke-dasharray="8 10"/>
@@ -570,7 +570,7 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
           <rect x="316" y="162" width="92" height="62" rx="14" fill="none" stroke="#A78BFA" stroke-width="3"/>
           <path d="M348 224 l-8 22 l22 -15" fill="none" stroke="#A78BFA" stroke-width="3" stroke-linejoin="round"/>
           <path d="M332 180 h60 M332 196 h40" stroke="#A78BFA" stroke-width="3.4" stroke-linecap="round"/>
-          <text x="362" y="272" text-anchor="middle" font-family="JetBrains Mono" font-size="19" fill="#8B5CF6">15 preg.</text>
+          <text x="362" y="272" text-anchor="middle" font-family="JetBrains Mono" font-size="21" fill="#8B5CF6">15 preg.</text>
         </g>
         <!-- conn 1->2 -->
         <path class="dpath" d="M452 208 C 505 208 515 208 568 208" stroke="rgba(139,92,246,.6)" stroke-width="2.5" stroke-dasharray="8 10"/>
@@ -600,8 +600,8 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
         <!-- OUTPUT: rule -->
         <g class="fl" style="--per:4.4s;--amp:-8px">
           <rect x="1246" y="140" width="300" height="136" rx="24" fill="rgba(139,92,246,.14)" stroke="url(#gVM)" stroke-width="2.5"/>
-          <text x="1396" y="196" text-anchor="middle" font-family="JetBrains Mono" font-size="26" font-weight="700" fill="#EDF1F9">SI pasa X</text>
-          <text x="1396" y="240" text-anchor="middle" font-family="JetBrains Mono" font-size="26" font-weight="700" fill="#2DD4BF">→ hago Y</text>
+          <text x="1396" y="196" text-anchor="middle" font-family="JetBrains Mono" font-size="28" font-weight="700" fill="#EDF1F9">SI pasa X</text>
+          <text x="1396" y="240" text-anchor="middle" font-family="JetBrains Mono" font-size="28" font-weight="700" fill="#2DD4BF">→ hago Y</text>
         </g>
         <!-- flow dashes under pipeline -->
         <path class="dflow" d="M180 380 H 1500" stroke="rgba(148,163,204,.16)" stroke-width="2" stroke-dasharray="4 24" style="--per:2.4s"/>
@@ -634,7 +634,7 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
   <div class="pbadge"><i>P2</i><span>La educción</span></div>
   <div class="col" style="height:100%;justify-content:center">
     <div class="kick v" data-a="left" data-d=".15">Selección del área</div>
-    <h1 class="title title-stack" data-a="wf" data-d=".3" style="font-size:92px;margin-top:20px">
+    <h1 class="title title-stack" data-a="wf" data-d=".3" style="font-size:98px;margin-top:20px">
       <span class="w">Tres</span> <span class="w">áreas</span> <span class="w">posibles.</span><br>
       <span class="w acct">Una</span> <span class="w acct">elegida.</span>
     </h1>
@@ -678,13 +678,13 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
     <div class="row" style="gap:40px;margin-top:14px;align-items:baseline">
       <div id="count66" data-a="count" data-target="66" data-d=".35" style="font-size:150px;font-weight:700;line-height:.9;background:var(--gradVM);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums">0</div>
       <div class="col" style="align-items:flex-start;gap:6px">
-        <div style="font-size:52px;font-weight:700;text-transform:uppercase;line-height:1" data-a="up" data-d=".5">proposiciones</div>
-        <div class="sub" style="font-size:29px" data-a="up" data-d=".62">el vocabulario del dominio, de <b style="color:var(--txt)">A</b> a <b style="color:var(--txt)">BN</b></div>
+        <div style="font-size:56px;font-weight:700;text-transform:uppercase;line-height:1" data-a="up" data-d=".5">proposiciones</div>
+        <div class="sub" style="font-size:34px" data-a="up" data-d=".62">el vocabulario del dominio, de <b style="color:var(--txt)">A</b> a <b style="color:var(--txt)">BN</b></div>
       </div>
     </div>
     <div class="grid-codes" id="propGrid" data-a="grid" data-d=".55" style="max-width:1420px"></div>
     <div class="marcos">
-      <span class="sub" style="font-size:28px" data-a="fade" data-d="1.15">representación híbrida:</span>
+      <span class="sub" style="font-size:32px" data-a="fade" data-d="1.15">representación híbrida:</span>
       <span class="chip v" data-a="up" data-d="1.2">5 marcos de <b>Minsky</b></span>
       <span class="chip" data-a="up" data-d="1.28">Contexto</span>
       <span class="chip" data-a="up" data-d="1.34">Cliente</span>
@@ -702,7 +702,7 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
   <div class="col" style="height:100%">
     <div class="row" style="gap:36px;align-items:baseline">
       <div class="kick v" data-a="left" data-d=".15">La base de reglas</div>
-      <div class="sub" style="font-size:28px" data-a="fade" data-d=".5">cada regla: <b style="color:var(--txt)">SI premisas → ENTONCES acciones</b></div>
+      <div class="sub" style="font-size:32px" data-a="fade" data-d=".5">cada regla: <b style="color:var(--txt)">SI premisas → ENTONCES acciones</b></div>
     </div>
     <div class="hub-zone">
       <svg viewBox="0 0 1684 640" style="position:absolute;inset:0" fill="none">
@@ -728,7 +728,7 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
       <div class="mod" style="right:30px;top:440px" data-a="right" data-d="1.1">
         <span class="rng">R26–R27</span><h4 style="color:var(--amber)">MÓDULO D</h4><p>Crisis en servicio</p>
       </div>
-      <div class="mod" style="left:683px;top:492px;width:318px" data-a="up" data-d="1.2">
+      <div class="mod" style="left:672px;top:492px;width:340px" data-a="up" data-d="1.2">
         <span class="rng">R28–R30</span><h4 style="color:var(--mag)">MÓDULO E</h4><p>Mermas y precios</p>
       </div>
     </div>
@@ -741,7 +741,7 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
   <div class="col" style="height:100%">
     <div class="row" style="gap:36px;align-items:baseline">
       <div class="kick v" data-a="left" data-d=".15">El motor de inferencia</div>
-      <div class="sub" style="font-size:28px" data-a="fade" data-d=".5">de hechos a conclusiones — hasta el <b style="color:var(--txt)">punto fijo</b></div>
+      <div class="sub" style="font-size:32px" data-a="fade" data-d=".5">de hechos a conclusiones — hasta el <b style="color:var(--txt)">punto fijo</b></div>
     </div>
     <div class="cyc-zone">
       <svg viewBox="0 0 1684 620" style="position:absolute;inset:0" fill="none">
@@ -763,11 +763,11 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
         <path d="M635 474 l3 15 l-13 -9 Z" fill="rgba(45,212,191,.8)"/>
         <path d="M588 310 a212 212 0 0 1 66 -155" stroke="rgba(45,212,191,.55)" stroke-width="2.5"/>
         <path d="M648 144 l-15 3 l9 -13 Z" fill="rgba(45,212,191,.8)"/>
-        <text x="800" y="316" text-anchor="middle" font-family="JetBrains Mono" font-size="24" fill="#BAC6E3" letter-spacing="3">PUNTO FIJO</text>
+        <text x="800" y="316" text-anchor="middle" font-family="JetBrains Mono" font-size="26" fill="#BAC6E3" letter-spacing="3">PUNTO FIJO</text>
       </svg>
       <!-- input panel -->
       <div class="panel" style="position:absolute;left:6px;top:196px;width:330px;padding:22px 24px" data-a="left" data-d=".7">
-        <h4 style="font-family:var(--fm);font-size:18px;letter-spacing:.24em;color:var(--dim);margin-bottom:14px">HECHOS DEL DÍA</h4>
+        <h4 style="font-family:var(--fm);font-size:20px;letter-spacing:.22em;color:var(--dim);margin-bottom:14px">HECHOS DEL DÍA</h4>
         <div class="row" style="gap:10px;flex-wrap:wrap">
           <span class="fact">M<small>frío</small></span>
           <span class="fact m">W<small>familias</small></span>
@@ -775,7 +775,7 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
       </div>
       <!-- output panel -->
       <div class="panel" style="position:absolute;left:1270px;top:176px;width:390px;padding:22px 24px" data-a="right" data-d=".9">
-        <h4 style="font-family:var(--fm);font-size:18px;letter-spacing:.24em;color:var(--dim);margin-bottom:14px">MEMORIA CRECE</h4>
+        <h4 style="font-family:var(--fm);font-size:20px;letter-spacing:.22em;color:var(--dim);margin-bottom:14px">MEMORIA CRECE</h4>
         <div class="row" style="gap:10px;flex-wrap:wrap">
           <span class="fact t">N<small>menú caliente</small></span>
           <span class="fact t">O</span><span class="fact t">P</span><span class="fact t">X</span>
@@ -808,13 +808,13 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
   <div class="split">
     <div class="col" style="gap:30px;justify-content:center">
       <div class="kick m" data-a="left" data-d=".15">La implementación</div>
-      <h1 class="title title-stack" data-a="wf" data-d=".3" style="font-size:96px">
+      <h1 class="title title-stack" data-a="wf" data-d=".3" style="font-size:102px">
         <span class="w">Python</span> <span class="w">3</span><br>
         <span class="w thin">+</span> <span class="w acc">experta</span>
       </h1>
       <div class="reasons">
         <div class="reason" data-a="up" data-d=".7"><span class="n">01</span><span><b>Motor de producción real</b> — equiparación, agenda, prioridades</span></div>
-        <div class="reason" data-a="up" data-d=".82"><span class="n">02</span><span><b>Marcos de Minsky</b> — cada marco es una clase <span style="font-family:var(--fm);font-size:26px;color:var(--teal2)">Fact</span></span></div>
+        <div class="reason" data-a="up" data-d=".82"><span class="n">02</span><span><b>Marcos de Minsky</b> — cada marco es una clase <span style="font-family:var(--fm);font-size:30px;color:var(--teal2)">Fact</span></span></div>
         <div class="reason" data-a="up" data-d=".94"><span class="n">03</span><span><b>Guardas NOT + salience</b> — sin disparos duplicados</span></div>
         <div class="reason" data-a="up" data-d="1.06"><span class="n">04</span><span><b>Google Colab</b> — cero instalación, equipo en paralelo</span></div>
       </div>
@@ -842,9 +842,9 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
 <section class="slide" id="s10" data-p="4">
   <div class="pbadge"><i>P4</i><span>La implementación</span></div>
   <div class="row" style="gap:30px;align-items:baseline;margin-top:-8px">
-    <h1 class="title" data-a="left" data-d=".1" style="font-size:56px">El motor, <span class="acc">en vivo</span></h1>
+    <h1 class="title" data-a="left" data-d=".1" style="font-size:64px">El motor, <span class="acc">en vivo</span></h1>
     <span class="chip m" data-a="up" data-d=".35">CASO 1 · BH₀ = {M, W}</span>
-    <span class="chip" data-a="up" data-d=".45" style="font-size:20px">frío + familias</span>
+    <span class="chip" data-a="up" data-d=".45" style="font-size:22px">frío + familias</span>
   </div>
   <!-- beams overlay -->
   <svg viewBox="0 0 1684 900" style="position:absolute;left:0;top:0;width:1684px;height:900px;pointer-events:none" fill="none">
@@ -879,7 +879,7 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
     <div class="rcard" id="rc5"><div class="rn">R5</div><h5>M → N</h5><p>frío: ofrecer menú caliente (sopas)</p></div>
     <div class="rcard" id="rc6"><div class="rn">R6</div><h5>M → O ∧ P</h5><p>frío: mantener menú habitual</p></div>
     <div class="rcard" id="rc10"><div class="rn">R10</div><h5>W → X</h5><p>familias: prefieren menú al plato</p></div>
-    <div class="chip" style="align-self:flex-start;font-size:18px" id="salChip">salience · R5=16 · R6=15 · R10=11</div>
+    <div class="chip" style="align-self:flex-start;font-size:20px" id="salChip">salience · R5=16 · R6=15 · R10=11</div>
   </div>
 </section>
 <style>
@@ -888,9 +888,9 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
 #s10 .fslot{position:absolute;width:132px;height:96px;border-radius:18px;border:1.5px dashed rgba(148,163,204,.16)}
 #s10 .fchip{opacity:0;transform-origin:center}
 #s10 .fchip.hot{border-color:var(--amber);box-shadow:0 0 26px rgba(251,191,36,.3)}
-#s10 .cyc{position:static;text-align:left;margin:18px 4px 0;font-size:21px;letter-spacing:.03em}
+#s10 .cyc{position:static;text-align:left;margin:18px 4px 0;font-size:23px;letter-spacing:.03em}
 #s10 .mem.fix{border-color:rgba(45,212,191,.5);box-shadow:0 0 0 4px rgba(45,212,191,.08),0 30px 70px rgba(0,0,0,.4)}
-#s10 .verdict{position:absolute;left:26px;right:26px;bottom:22px;transform:none;text-align:left;font-size:19px;line-height:1.5;color:var(--teal2)}
+#s10 .verdict{position:absolute;left:26px;right:26px;bottom:22px;transform:none;text-align:left;font-size:21px;line-height:1.45;color:var(--teal2)}
 #s10 .bm{opacity:0}
 </style>
 <!-- ============ SLIDE 11 · MÓDULO DE EXPLICACIÓN (P4) ============ -->
@@ -917,12 +917,12 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
     </div>
     <div class="col" style="gap:30px;justify-content:center">
       <div class="kick m" data-a="left" data-d=".15">Módulo de explicación</div>
-      <h1 class="title title-stack" data-a="wf" data-d=".3" style="font-size:92px">
+      <h1 class="title title-stack" data-a="wf" data-d=".3" style="font-size:98px">
         <span class="w">No</span> <span class="w">solo</span> <span class="w">el</span> <span class="w">qué:</span><br>
         <span class="w acc">el</span> <span class="w acc">porqué</span>
       </h1>
-      <div class="sub" data-a="up" data-d=".8" style="font-size:32px">Cada recomendación llega con la regla que la produjo<br>y las premisas que la dispararon.</div>
-      <div class="qserif" data-a="fade" data-d="1.0" style="font-size:30px">transparencia → la experta confía y delega</div>
+      <div class="sub" data-a="up" data-d=".8" style="font-size:37px">Cada recomendación llega con la regla que la produjo<br>y las premisas que la dispararon.</div>
+      <div class="qserif" data-a="fade" data-d="1.0" style="font-size:34px">transparencia → la experta confía y delega</div>
     </div>
   </div>
 </section>
@@ -932,7 +932,7 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
   <div class="pbadge"><i>P5</i><span>Validación y cierre</span></div>
   <div class="cen">
     <div class="kick" data-a="up" data-d=".15">Validación con la experta</div>
-    <h1 class="title title-stack" data-a="wf" data-d=".3" style="font-size:86px;text-align:center">
+    <h1 class="title title-stack" data-a="wf" data-d=".3" style="font-size:92px;text-align:center">
       <span class="w">Tres</span> <span class="w">casos.</span><br>
       <span class="w acct">Coincidencia</span> <span class="w acct">exacta.</span>
     </h1>
@@ -940,21 +940,21 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
       <div class="case" data-a="up" data-d=".7">
         <div class="ok"><svg viewBox="0 0 64 64" fill="none"><circle class="dpath" cx="32" cy="32" r="28" stroke="#34D399" stroke-width="4"/><path class="dpath" d="M18 33 L28 43 L46 22" stroke="#34D399" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
         <h4>CASO 1 · clima frío + familias</h4>
-        <div class="io"><span class="mini">M</span><span class="mini">W</span><span class="arr" style="font-size:24px">→</span><span class="mini t">N</span><span class="mini t">O</span><span class="mini t">P</span><span class="mini t">X</span></div>
+        <div class="io"><span class="mini">M</span><span class="mini">W</span><span class="arr" style="font-size:26px">→</span><span class="mini t">N</span><span class="mini t">O</span><span class="mini t">P</span><span class="mini t">X</span></div>
         <div class="rs"><span class="mini n">R5</span><span class="mini n">R6</span><span class="mini n">R10</span></div>
         <div class="lbl">MENÚ CALIENTE + HABITUAL + AL PLATO</div>
       </div>
       <div class="case" data-a="up" data-d=".85">
         <div class="ok"><svg viewBox="0 0 64 64" fill="none"><circle class="dpath" cx="32" cy="32" r="28" stroke="#34D399" stroke-width="4"/><path class="dpath" d="M18 33 L28 43 L46 22" stroke="#34D399" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
         <h4>CASO 2 · quincena + sol + grupos</h4>
-        <div class="io"><span class="mini">Q</span><span class="mini">R</span><span class="mini">S</span><span class="arr" style="font-size:24px">→</span><span class="mini t">T</span><span class="mini t">U</span><span class="mini t">V</span></div>
+        <div class="io"><span class="mini">Q</span><span class="mini">R</span><span class="mini">S</span><span class="arr" style="font-size:26px">→</span><span class="mini t">T</span><span class="mini t">U</span><span class="mini t">V</span></div>
         <div class="rs"><span class="mini n">R7</span><span class="mini n">R8</span><span class="mini n">R9</span></div>
         <div class="lbl">MÁS DESTILADOS · MENOS VEGETALES</div>
       </div>
       <div class="case" data-a="up" data-d="1.0">
         <div class="ok"><svg viewBox="0 0 64 64" fill="none"><circle class="dpath" cx="32" cy="32" r="28" stroke="#34D399" stroke-width="4"/><path class="dpath" d="M18 33 L28 43 L46 22" stroke="#34D399" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
         <h4>CASO 3 · crisis un domingo</h4>
-        <div class="io"><span class="mini">BC</span><span class="mini">BF</span><span class="mini">BG</span><span class="arr" style="font-size:24px">→</span><span class="mini t">BH</span><span class="mini n">+C,D</span></div>
+        <div class="io"><span class="mini">BC</span><span class="mini">BF</span><span class="mini">BG</span><span class="arr" style="font-size:26px">→</span><span class="mini t">BH</span><span class="mini n">+C,D</span></div>
         <div class="rs"><span class="mini n">R1</span><span class="mini n">R27</span></div>
         <div class="lbl">BAJA DEL PRODUCTO + ALTERNATIVA</div>
       </div>
@@ -979,16 +979,16 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
         <div class="li" data-a="up" data-d=".71"><span class="w">▲</span><span>Conflicto abierto R26/R27 en escenarios mixtos</span></div>
         <div class="li" data-a="up" data-d=".84"><span class="w">▲</span><span>Explicación estática — no responde “por qué no”</span></div>
       </div>
-      <div class="qserif" data-a="fade" data-d="1.0" style="font-size:28px">prototipo académico honesto:<br>cada limitación, documentada</div>
+      <div class="qserif" data-a="fade" data-d="1.0" style="font-size:32px">prototipo académico honesto:<br>cada limitación, documentada</div>
     </div>
     <div class="col" style="gap:20px;justify-content:center">
-      <div class="sub" data-a="up" data-d=".4" style="font-size:31px;text-align:center">…y no se quedó en el cuaderno</div>
+      <div class="sub" data-a="up" data-d=".4" style="font-size:36px;text-align:center">…y no se quedó en el cuaderno</div>
       <div class="browser" data-a="scale" data-d=".55" data-dur=".9">
         <div class="bar"><i style="background:#FB7185"></i><i style="background:#FBBF24"></i><i style="background:#34D399"></i>
           <div class="url">https://sbc-frontend-chi.vercel.app</div>
         </div>
         <div class="vp">
-          <div style="font-family:var(--fm);font-size:18px;letter-spacing:.3em;color:var(--dim);margin-bottom:10px">DASHBOARD EN PRODUCCIÓN</div>
+          <div style="font-family:var(--fm);font-size:20px;letter-spacing:.28em;color:var(--dim);margin-bottom:10px">DASHBOARD EN PRODUCCIÓN</div>
           <div class="big">sbc-frontend-chi.vercel.app</div>
         </div>
         <div class="feats" style="padding:0 36px 32px">
@@ -1011,7 +1011,7 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
     <h1 class="title title-stack" data-a="wf" data-d=".35" style="font-size:190px;text-align:center">
       <span class="w acc">Gracias</span>
     </h1>
-    <div class="sub" data-a="up" data-d=".85" style="font-size:33px">del conocimiento tácito de una experta<br>a un sistema que explica cada decisión</div>
+    <div class="sub" data-a="up" data-d=".85" style="font-size:38px">del conocimiento tácito de una experta<br>a un sistema que explica cada decisión</div>
     <div class="names">
       <span class="name" data-a="up" data-d="1.0"><b>Carrizo</b> Shaira</span>
       <span class="name" data-a="up" data-d="1.07"><b>Guari</b> Benjamin</span>
