@@ -21,7 +21,7 @@ El deck se escala solo a un lienzo de 1920×1080 en cualquier monitor/proyector.
 | Pantalla completa | `F` |
 
 La barra inferior muestra el progreso; `NN / 14` indica la slide actual.
-Cada slide lleva la insignia del presentador (P1–P5) en la esquina superior izquierda.
+Cada slide lleva la insignia del presentador (P1–P6) en la esquina superior izquierda.
 
 ## Reparto de presentación (≤ 10 min)
 
@@ -29,9 +29,10 @@ Cada slide lleva la insignia del presentador (P1–P5) en la esquina superior iz
 |---|---|---|---|
 | 1–3 | **P1** · El problema | Portada · el dominio ("todo en una cabeza") · doble riesgo faltantes/mermas | ~2 min |
 | 4–5 | **P2** · La educción | Una experta, tres técnicas · selección del área (insumos) | ~1.5 min |
-| 6–8 | **P3** · La formalización | 66 proposiciones + marcos Minsky · 30 reglas en 5 módulos · ciclo del motor | ~2.5 min |
-| 9–11 | **P4** · La implementación | Python 3 + experta/Colab · **slide 10: traza en vivo del Caso 1** · módulo de explicación | ~3 min |
-| 12–14 | **P5** · Validación y cierre | Tres casos, coincidencia exacta · limitaciones + producto desplegado · cierre | ~2 min |
+| 6–8 | **P3** · La formalización | 66 proposiciones · 30 reglas en 5 módulos · ciclo del motor | ~2 min |
+| 9–10 | **P4** · La implementación | Python + experta · encadenamiento en vivo (slide estrella) | ~2 min |
+| 11–12 | **P5** · Explicación y validación | Módulo de explicación · los 3 casos verificados | ~1.5 min |
+| 13–14 | **P6** · Cierre | Limitaciones y crecimiento real del sistema · agradecimiento | ~1 min |
 
 > **Slide 10 (estrella):** al entrar, la traza de encadenamiento hacia adelante se
 > anima sola (~8 s): hechos M/W → conflicto → disparos R5, R6, R10 → punto fijo.
