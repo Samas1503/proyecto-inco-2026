@@ -28,9 +28,9 @@
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%;background:#05070C;overflow:hidden}
 body{font-family:var(--fd);color:var(--txt);-webkit-font-smoothing:antialiased}
-#viewport{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;background:#05070C}
-#stage{width:1920px;height:1080px;position:relative;transform-origin:center center;
-  transform:scale(var(--s,1));background:var(--bg);overflow:hidden;
+#viewport{position:fixed;inset:0;overflow:hidden;background:#05070C}
+#stage{width:1920px;height:1080px;position:absolute;left:50%;top:50%;transform-origin:center center;
+  transform:translate(-50%,-50%) scale(var(--s,1));background:var(--bg);overflow:hidden;
   box-shadow:0 0 120px rgba(0,0,0,.55)}
 
 /* ================= SHARED BACKDROP ================= */
@@ -156,6 +156,7 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
 /* ================= SLIDE-SPECIFIC ================= */
 /* S1 portada */
 #s1 .lft{display:flex;flex-direction:column;gap:34px;justify-content:center;height:100%}
+#s1 .kick{white-space:nowrap;font-size:17px;letter-spacing:.22em}
 #s1 h1{font-size:118px}
 #s1 .orbit-zone{position:relative;height:100%;display:grid;place-items:center}
 #s1 .glow{position:absolute;width:760px;height:760px;border-radius:50%;
