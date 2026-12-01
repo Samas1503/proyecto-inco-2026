@@ -12,6 +12,7 @@ import type {
   FeedbackResponse,
   Historial,
   ImpactoRegla,
+  PasoTraza,
   Proposiciones,
   ReglaCreada,
   ReglaCustom,
@@ -23,6 +24,7 @@ import type {
   Solapamiento,
   ValidacionRegla,
 } from "./types";
+import { etiquetaRegla } from "./domain";
 
 const SALUD: Salud = { estado: "ok", motor: "MotorCompleto", reglas: 30, version: "1.0.0" };
 
@@ -713,6 +715,153 @@ function conCustom(res: ResultadoConsulta): ResultadoConsulta {
   };
 }
 
+// -------------------------------------------------------------------------
+// Motor mock genérico: encadenamiento hacia adelante booleano sobre las 30
+// reglas base (puerto del comportamiento de MotorCompleto + grafos.py +
+// preguntas.py). Lo usa /consultar con {hechos} para que CUALQUIER conjunto
+// de proposiciones produzca un resultado coherente — la vista Terminal lo
+// necesita para sus hechos acumulativos arbitrarios.
+// -------------------------------------------------------------------------
+
+const REGLAS_ALERTA = new Set([27, 28]);
+
+/** Códigos que alguna regla concluye: no son observables (preguntas.py). */
+const CONCLUIBLES = new Set(BASE.flatMap((b) => b.cons));
+
+function motorMock(codigos: string[]): ResultadoConsulta {
+  const iniciales = codigos.filter((c) => PROPOSICIONES[c]);
+  const noReconocidos = codigos.filter((c) => !PROPOSICIONES[c]);
+  const memoria = [...iniciales];
+  const enMemoria = new Set(memoria);
+  const traza: PasoTraza[] = [];
+  const evaluadas = new Set<number>(); // dispararon o quedaron sin aporte
+
+  // Punto fijo: las reglas base disparan a lo sumo una vez y en orden.
+  let cambio = true;
+  while (cambio) {
+    cambio = false;
+    for (const b of BASE) {
+      if (evaluadas.has(b.n)) continue;
+      const dispara = b.or
+        ? b.ant.some((a) => enMemoria.has(a))
+        : b.ant.every((a) => enMemoria.has(a));
+      if (!dispara) continue;
+      const nuevas = b.cons.filter((c) => !enMemoria.has(c));
+      if (!nuevas.length) {
+        evaluadas.add(b.n); // guarda NOT: no aporta nada nuevo, no figura en traza
+        continue;
+      }
+      evaluadas.add(b.n);
+      for (const c of nuevas) {
+        enMemoria.add(c);
+        memoria.push(c);
+      }
+      const r = REGLAS[b.n - 1];
+      traza.push({
+        regla: r.numero,
+        etiqueta: etiquetaRegla(r.numero),
+        premisa: r.premisa,
+        conclusion: r.conclusion,
+        formal: r.formal,
+        tipo: r.tipo,
+        deduce: nuevas,
+      });
+      cambio = true;
+    }
+  }
+
+  const deducidas = memoria.slice(iniciales.length);
+
+  // -- Grafos (puerto de construir_grafo_inferencia/decisiones de grafos.py)
+  const nodos = new Map<string, { id: string; tipo: string; etiqueta: string; ciclo: number; alerta?: boolean }>();
+  const aristas: { origen: string; destino: string; tipo: string; ciclo: number }[] = [];
+  for (const c of iniciales) {
+    nodos.set(c, { id: c, tipo: "inicial", etiqueta: `${c}: ${descDe(c)}`, ciclo: 0 });
+  }
+  traza.forEach((paso, i) => {
+    const ciclo = i + 1;
+    const b = BASE.find((x) => x.n === paso.regla);
+    if (!b) return; // regla custom: conCustom la agrega después, sin grafo base
+    const rid = `R${b.n}`;
+    nodos.set(rid, {
+      id: rid,
+      tipo: "regla",
+      etiqueta: rid,
+      ciclo,
+      alerta: REGLAS_ALERTA.has(b.n) || undefined,
+    });
+    const estilo = b.or ? "or" : "premisa";
+    for (const premisa of b.ant) {
+      if (enMemoria.has(premisa)) {
+        aristas.push({ origen: premisa, destino: rid, tipo: estilo, ciclo });
+      }
+    }
+    for (const cons of b.cons) {
+      aristas.push({ origen: rid, destino: cons, tipo: "conclusion", ciclo });
+      if (!nodos.has(cons)) {
+        nodos.set(cons, {
+          id: cons,
+          tipo: PROPOSICIONES[cons]?.categoria === "Accion" ? "accion" : "deducida",
+          etiqueta: `${cons}: ${descDe(cons)}`,
+          ciclo,
+        });
+      }
+    }
+  });
+  const inferencia = { nodos: [...nodos.values()], aristas };
+
+  const acciones = new Set(inferencia.nodos.filter((n) => n.tipo === "accion").map((n) => n.id));
+  const incluir = new Set(acciones);
+  const cola = [...acciones];
+  while (cola.length) {
+    const actual = cola.pop()!;
+    for (const a of aristas) {
+      if (a.destino === actual && !incluir.has(a.origen)) {
+        incluir.add(a.origen);
+        cola.push(a.origen);
+      }
+    }
+  }
+  const decisiones = {
+    nodos: inferencia.nodos.filter((n) => incluir.has(n.id)),
+    aristas: inferencia.aristas.filter((a) => incluir.has(a.origen) && incluir.has(a.destino)),
+  };
+
+  // -- Preguntas del motor (puerto de sugerir_preguntas de preguntas.py)
+  const disparadas = new Set(traza.map((p) => p.regla));
+  const preguntas_sugeridas: NonNullable<ResultadoConsulta["preguntas_sugeridas"]> = [];
+  for (const b of BASE) {
+    if (disparadas.has(b.n) || b.or || b.ant.length < 2) continue;
+    const faltantes = b.ant.filter((a) => !enMemoria.has(a));
+    if (faltantes.length !== 1 || !b.ant.some((a) => enMemoria.has(a))) continue;
+    const faltante = faltantes[0];
+    if (CONCLUIBLES.has(faltante)) continue;
+    preguntas_sugeridas.push({
+      regla: b.n,
+      faltante,
+      descripcion_faltante: descDe(faltante),
+      presentes: b.ant.filter((a) => enMemoria.has(a)),
+      pregunta: `¿${descDe(faltante)}?`,
+    });
+  }
+
+  return {
+    iniciales,
+    no_reconocidos: noReconocidos,
+    memoria,
+    deducidas,
+    traza,
+    reglas_disparadas: traza.map((p) => p.regla),
+    alertas: traza.filter((p) => p.tipo === "alerta"),
+    disparos: traza.length,
+    tope_alcanzado: false,
+    preguntas_sugeridas,
+    certezas: CERTEZAS,
+    consulta_id: Math.floor(Math.random() * 1000) + 100,
+    grafos: { inferencia, decisiones },
+  };
+}
+
 export const mocks = {
   salud: (): Salud => SALUD,
 
@@ -727,54 +876,8 @@ export const mocks = {
   },
 
   consultarHechos: (hechos: string[]): ResultadoConsulta => {
-    const set = new Set(hechos.map((h) => h.toUpperCase()));
-    if (set.has("Q") && set.has("R") && set.has("S")) {
-      return conCustom({
-        iniciales: ["Q", "R", "S"],
-        no_reconocidos: [],
-        memoria: ["Q", "R", "S", "T", "U", "V"],
-        deducidas: ["T", "U", "V"],
-        traza: [
-          { regla: 7, etiqueta: "R_G / R7", premisa: "es quincena (Q), el clima es soleado (R) y hay reservas de grupos grandes (S)", conclusion: "Se espera alta bebida y baja comida (T)", formal: "Q ∧ R ∧ S → T", tipo: "sugerencia", deduce: ["T"] },
-          { regla: 8, etiqueta: "R_H / R8", premisa: "se espera alta bebida y baja comida (T)", conclusion: "Aumentar la compra de destilados y snacks (U)", formal: "T → U", tipo: "sugerencia", deduce: ["U"] },
-          { regla: 9, etiqueta: "R_I / R9", premisa: "se espera alta bebida y baja comida (T)", conclusion: "Reducir la compra de vegetales (V)", formal: "T → V", tipo: "sugerencia", deduce: ["V"] },
-        ],
-        reglas_disparadas: [7, 8, 9],
-        alertas: [],
-        disparos: 3,
-        tope_alcanzado: false,
-        preguntas_sugeridas: [],
-        certezas: CERTEZAS,
-        consulta_id: Math.floor(Math.random() * 1000) + 100,
-        grafos: {
-          inferencia: {
-            nodos: [
-              { id: "Q", tipo: "inicial", etiqueta: "Q: Fecha es quincena o cobro", ciclo: 0 },
-              { id: "R", tipo: "inicial", etiqueta: "R: Clima es soleado", ciclo: 0 },
-              { id: "S", tipo: "inicial", etiqueta: "S: Reservas son grupos grandes", ciclo: 0 },
-              { id: "R7", tipo: "regla", etiqueta: "R7", ciclo: 1 },
-              { id: "T", tipo: "deducida", etiqueta: "T: Comportamiento es Alta Bebida y Baja Comida", ciclo: 1 },
-              { id: "R8", tipo: "regla", etiqueta: "R8", ciclo: 2 },
-              { id: "U", tipo: "accion", etiqueta: "U: Aumentar compra de destilados y snacks", ciclo: 2 },
-              { id: "R9", tipo: "regla", etiqueta: "R9", ciclo: 3 },
-              { id: "V", tipo: "accion", etiqueta: "V: Reducir compra de vegetales", ciclo: 3 },
-            ],
-            aristas: [
-              { origen: "Q", destino: "R7", tipo: "premisa", ciclo: 1 },
-              { origen: "R", destino: "R7", tipo: "premisa", ciclo: 1 },
-              { origen: "S", destino: "R7", tipo: "premisa", ciclo: 1 },
-              { origen: "R7", destino: "T", tipo: "conclusion", ciclo: 1 },
-              { origen: "T", destino: "R8", tipo: "premisa", ciclo: 2 },
-              { origen: "R8", destino: "U", tipo: "conclusion", ciclo: 2 },
-              { origen: "T", destino: "R9", tipo: "premisa", ciclo: 3 },
-              { origen: "R9", destino: "V", tipo: "conclusion", ciclo: 3 },
-            ],
-          },
-          decisiones: { nodos: [], aristas: [] },
-        },
-      });
-    }
-    return conCustom({ ...CONSULTA_FRIO_FAMILIA, consulta_id: Math.floor(Math.random() * 1000) + 100 });
+    const set = [...new Set(hechos.map((h) => h.toUpperCase()))];
+    return conCustom(motorMock(set));
   },
 
   consultarCaso: (numero: number): ResultadoConsulta => {
