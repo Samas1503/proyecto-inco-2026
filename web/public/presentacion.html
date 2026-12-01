@@ -846,14 +846,16 @@ h1.title .acct{background:var(--gradVT);-webkit-background-clip:text;background-
     <span class="chip m" data-a="up" data-d=".35">CASO 1 · BH₀ = {M, W}</span>
     <span class="chip" data-a="up" data-d=".45" style="font-size:22px">frío + familias</span>
   </div>
-  <!-- beams overlay -->
+  <!-- beams overlay: regla (der) → hecho en memoria (izq). Geometría final la fija layoutBeams();
+       estos d son fallback estático en coordenadas de stage (svg anclado en 0,0 del slide). -->
   <svg viewBox="0 0 1684 900" style="position:absolute;left:0;top:0;width:1684px;height:900px;pointer-events:none" fill="none">
-    <path id="beam5" d="M1008 131 L 676 131" stroke="#2DD4BF" stroke-width="3"/>
-    <path id="beam6" d="M1008 285 L 676 285" stroke="#2DD4BF" stroke-width="3"/>
-    <path id="beam10" d="M1008 439 L 676 439" stroke="#2DD4BF" stroke-width="3"/>
-    <path d="M676 131 l16 -8 v16 Z" fill="#2DD4BF" class="bm" id="ah5"/>
-    <path d="M676 285 l16 -8 v16 Z" fill="#2DD4BF" class="bm" id="ah6"/>
-    <path d="M676 439 l16 -8 v16 Z" fill="#2DD4BF" class="bm" id="ah10"/>
+    <path id="beam5" d="M1132 257 C1012 257 741 344 611 344" stroke="#2DD4BF" stroke-width="3"/>
+    <path id="beam6" d="M1132 398 C962 398 848 402 768 402 L235 402" stroke="#2DD4BF" stroke-width="3"/>
+    <path id="beam10" d="M1132 539 C1012 539 741 460 611 460" stroke="#2DD4BF" stroke-width="3"/>
+    <path d="M611 344 l16 -8 v16 Z" fill="#2DD4BF" class="bm" id="ah5"/>
+    <path d="M235 418 l-8 -16 h16 Z" fill="#2DD4BF" class="bm" id="ah6"/>
+    <path d="M387 418 l-8 -16 h16 Z" fill="#2DD4BF" class="bm" id="ah6b"/>
+    <path d="M611 460 l16 -8 v16 Z" fill="#2DD4BF" class="bm" id="ah10"/>
   </svg>
   <!-- working memory -->
   <div class="mem" data-a="left" data-d=".4">
@@ -1091,25 +1093,66 @@ $$('.dpath').forEach(function(p){
   var p = document.getElementById(id); if(!p) return;
   var L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; p._len = L;
 });
-/* beams a la altura real de cada card (medición única, layout precalculado) */
-(function(){
-  var svg = $('#s10 svg'); if(!svg) return;
-  var mem = $('#s10 .mem'); if(!mem) return;
-  var srect = svg.getBoundingClientRect();
-  var mrect = mem.getBoundingClientRect();
-  var x2 = Math.round(mrect.right - srect.left + 10);      /* borde derecho de memoria */
-  [['beam5','ah5','rc5'],['beam6','ah6','rc6'],['beam10','ah10','rc10']].forEach(function(t){
-    var card = document.getElementById(t[2]); if(!card) return;
-    var crect = card.getBoundingClientRect();
-    var y  = Math.round(crect.top + crect.height/2 - srect.top);
-    var x1 = Math.round(crect.left - srect.left - 10);     /* borde izquierdo de la card */
-    var p = document.getElementById(t[0]);
-    p.setAttribute('d','M' + x1 + ' ' + y + ' L' + x2 + ' ' + y);
-    var L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; p._len = L;
-    var ah = document.getElementById(t[1]);
-    ah.setAttribute('d','M' + x2 + ' ' + y + ' l16 -8 v16 Z');
-  });
-})();
+/* Geometría de los beams de s10 — regla (columna der) → chip producido (panel memoria izq).
+   Medición con offsetTop/offsetLeft (coords de layout del stage 1920×1080): inmune al
+   transform scale(--s) del stage y a los transforms de entrada de GSAP — a diferencia de
+   getBoundingClientRect, que devuelve píxeles de viewport ya escalados y descuadraba las
+   flechas en cualquier viewport != 1920×1080 (y medía antes de cargar las fuentes).
+   El svg está anclado en (0,0) del slide con viewBox 1:1 → unidades svg = coords de slide.
+   Se re-ejecuta en fonts.ready (las rcard cambian de alto al llegar las fuentes) y en cada
+   reset() del star timeline. */
+function layoutBeams(){
+  var s10 = document.getElementById('s10'); if(!s10) return;
+  var svg = s10.querySelector('svg'), mem = s10.querySelector('.mem'),
+      bh = document.getElementById('bhArea'), rules = s10.querySelector('.rules');
+  if(!svg || !mem || !bh || !rules) return;
+  /* origen del svg en coords de slide: anclado con style left:0;top:0 → (0,0).
+     (los SVGElement no exponen offsetLeft/offsetTop — no se pueden medir así) */
+  var ox = 0, oy = 0;
+  var sx = function(v){ return Math.round(v - ox); };
+  var sy = function(v){ return Math.round(v - oy); };
+  var memR = mem.offsetLeft + mem.offsetWidth;
+  var bhL = mem.offsetLeft + bh.offsetLeft, bhT = mem.offsetTop + bh.offsetTop;
+  var rl = rules.offsetLeft, rt = rules.offsetTop;
+  function chip(id){ var c = document.getElementById(id); if(!c) return null;
+    return { l: bhL + c.offsetLeft, t: bhT + c.offsetTop,
+             r: bhL + c.offsetLeft + c.offsetWidth, b: bhT + c.offsetTop + c.offsetHeight,
+             cx: bhL + c.offsetLeft + c.offsetWidth/2, cy: bhT + c.offsetTop + c.offsetHeight/2 }; }
+  function card(id){ var c = document.getElementById(id); if(!c) return null;
+    return { l: rl + c.offsetLeft, cy: rt + c.offsetTop + c.offsetHeight/2 }; }
+  function setPath(id, d){ var p = document.getElementById(id); if(!p) return;
+    p.setAttribute('d', d);
+    var L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; p._len = L; }
+  function setTip(id, d){ var p = document.getElementById(id); if(p) p.setAttribute('d', d); }
+  /* curva bezier con tangentes horizontales: sale de la card hacia la izquierda y llega horizontal */
+  function beam(x1, y1, x2, y2){
+    var c = Math.min(230, Math.max(110, (x1 - x2) * .45));
+    return 'M' + sx(x1) + ' ' + sy(y1) + ' C' + sx(x1 - c) + ' ' + sy(y1) + ' ' + sx(x2 + c) + ' ' + sy(y2) + ' ' + sx(x2) + ' ' + sy(y2);
+  }
+  var tipL = function(x, y){ return 'M' + sx(x) + ' ' + sy(y) + ' l16 -8 v16 Z'; };   /* punta ← al chip */
+  var tipD = function(x, yTop, yTip){ return 'M' + sx(x) + ' ' + sy(yTip) + ' l-8 ' + (yTop - yTip) + ' h16 Z'; }; /* punta ↓ al chip */
+  var c5 = card('rc5'), c6 = card('rc6'), c10 = card('rc10');
+  var fN = chip('fN'), fO = chip('fO'), fP = chip('fP'), fX = chip('fX');
+  if(!c5 || !c6 || !c10 || !fN || !fO || !fP || !fX) return;
+  /* R5 → N : punta en el borde derecho del chip N */
+  setPath('beam5', beam(c5.l - 10, c5.cy, fN.r + 6, fN.cy));
+  setTip('ah5', tipL(fN.r + 6, fN.cy));
+  /* R10 → X : punta en el borde derecho del chip X */
+  setPath('beam10', beam(c10.l - 10, c10.cy, fX.r + 6, fX.cy));
+  setTip('ah10', tipL(fX.r + 6, fX.cy));
+  /* R6 → O ∧ P : entra al panel por el carril vacío entre la fila 1 y la fila 2
+     y deja dos puntas ↓ sobre los chips O y P (dos conclusiones). */
+  var laneY = (fN.b + fO.t) / 2, laneX = memR - 10;
+  var c = Math.min(230, Math.max(110, (c6.l - 10 - laneX) * .45));
+  setPath('beam6', 'M' + sx(c6.l - 10) + ' ' + sy(c6.cy) +
+    ' C' + sx(c6.l - 10 - c) + ' ' + sy(c6.cy) + ' ' + sx(laneX + c) + ' ' + sy(laneY) + ' ' + sx(laneX) + ' ' + sy(laneY) +
+    ' L' + sx(fO.cx) + ' ' + sy(laneY));
+  setTip('ah6', tipD(fO.cx, laneY, fO.t + 6));   /* gota sobre O */
+  setTip('ah6b', tipD(fP.cx, laneY, fP.t + 6));  /* gota sobre P */
+}
+layoutBeams();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutBeams);
+addEventListener('resize', layoutBeams);
 
 /* ---------- entrance choreography per slide ---------- */
 function entrance(slide){
@@ -1172,11 +1215,12 @@ function buildStar(){
   function X(el,name){return function(){el.classList.remove(name)}}
   function T(html){return function(){read.innerHTML = html}}
   function reset(){
+    layoutBeams();                                  /* re-mide por si cambiaron fuentes/layout */
     [5,6,10].forEach(function(k){cards[k].classList.remove('conf','fire','done')});
     q('fM').classList.remove('hot'); mem.classList.remove('fix');
     gsap.set(verdict,{opacity:0});
     gsap.set(['#fM','#fW','#fN','#fO','#fP','#fX'],{scale:0,opacity:0});
-    gsap.set(['#ah5','#ah6','#ah10'],{opacity:0});
+    gsap.set(['#ah5','#ah6','#ah6b','#ah10'],{opacity:0});
     ['beam5','beam6','beam10'].forEach(function(id){var p=q(id); if(p) p.style.strokeDashoffset = p._len||400;});
     read.textContent = 'el motor observa la memoria…';
   }
@@ -1202,7 +1246,7 @@ function buildStar(){
   tl.call(T('CICLO 2 → dispara <b>R6</b> (salience 15)'), [], 4.5);
   tl.call(X(cards[6],'conf'), [], 4.5); tl.call(C(cards[6],'fire'), [], 4.5);
   tl.to('#beam6',{strokeDashoffset:0, duration:.42, ease:'power2.out'}, 4.55);
-  tl.set('#ah6',{opacity:1}, 4.95);
+  tl.set('#ah6',{opacity:1}, 4.95); tl.set('#ah6b',{opacity:1}, 4.95);
   pop('#fO', 4.9); pop('#fP', 5.02);
   tl.call(X(cards[6],'fire'), [], 5.6); tl.call(C(cards[6],'done'), [], 5.6);
 
