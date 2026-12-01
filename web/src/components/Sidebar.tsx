@@ -5,16 +5,25 @@ import {
   MessageSquare,
   PanelLeftClose,
   Presentation,
+  Terminal,
   Wrench,
   X,
 } from "lucide-react";
 import type { Salud } from "../types";
 import { ES_EDICION_LOCAL } from "../edicion";
 
-export type Vista = "chat" | "sesiones" | "knowledge" | "analytics" | "tools" | "presentacion";
+export type Vista =
+  | "chat"
+  | "terminal"
+  | "sesiones"
+  | "knowledge"
+  | "analytics"
+  | "tools"
+  | "presentacion";
 
 const NAV_PRINCIPAL: { id: Vista; label: string; Icon: typeof MessageSquare }[] = [
   { id: "chat", label: "Chat", Icon: MessageSquare },
+  { id: "terminal", label: "Terminal", Icon: Terminal },
   { id: "sesiones", label: "Sesiones", Icon: History },
   { id: "knowledge", label: "Knowledge", Icon: BookOpen },
 ];

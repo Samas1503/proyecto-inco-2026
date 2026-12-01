@@ -4,6 +4,7 @@ import { api } from "./api";
 import type { Salud } from "./types";
 import Sidebar, { type Vista } from "./components/Sidebar";
 import ChatView from "./components/ChatView";
+import TerminalView from "./components/TerminalView";
 import SessionsView from "./components/SessionsView";
 import KnowledgeView from "./components/KnowledgeView";
 import AnalyticsView from "./components/AnalyticsView";
@@ -13,7 +14,14 @@ import { ES_EDICION_LOCAL } from "./edicion";
 
 const POLL_MS = 30_000;
 
-const VISTAS_BASE: Vista[] = ["chat", "sesiones", "knowledge", "analytics", "tools"];
+const VISTAS_BASE: Vista[] = [
+  "chat",
+  "terminal",
+  "sesiones",
+  "knowledge",
+  "analytics",
+  "tools",
+];
 // "presentacion" solo existe en la edición web: en la copia local ni se
 // registra — el deep-link ?v=presentacion cae a la vista por defecto.
 const VISTAS: Vista[] = ES_EDICION_LOCAL
@@ -252,6 +260,7 @@ export default function App() {
             onCerrarPanel={() => setPanelAbierto(false)}
           />
         )}
+        {vista === "terminal" && <TerminalView salud={salud} />}
         {vista === "sesiones" && <SessionsView refreshKey={refreshKey} />}
         {vista === "knowledge" && <KnowledgeView onToast={mostrarToast} />}
         {vista === "analytics" && (
